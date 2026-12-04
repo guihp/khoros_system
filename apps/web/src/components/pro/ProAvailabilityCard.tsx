@@ -13,18 +13,18 @@ export function ProAvailabilityCard({ availability, saving, onToggle }: ProAvail
     <section className="rounded-card border border-calm-200 bg-white/90 p-5 shadow-sm shadow-calm-200/40 sm:p-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="text-xs font-medium uppercase tracking-wide text-calm-600">Presença</p>
+          <p className="text-xs font-medium uppercase tracking-wide text-calm-600">Atendimento online</p>
           <p
             className={`mt-1 font-display text-2xl tracking-tight ${
               isAvailable ? "text-sage-600" : "text-calm-800"
             }`}
           >
-            {isAvailable ? "Disponível agora" : "Offline"}
+            {isAvailable ? "Online para atendimento" : "Offline"}
           </p>
           <p className="mt-1 max-w-md text-sm text-calm-600">
             {isAvailable
-              ? "Pacientes podem iniciar uma consulta com você a qualquer momento."
-              : "Fique disponível quando estiver pronto para atender."}
+              ? "Pacientes que já combinaram com você podem iniciar o atendimento por vídeo agora."
+              : "Fique online no horário combinado com o paciente para abrir a sala de vídeo."}
           </p>
         </div>
 
@@ -38,7 +38,7 @@ export function ProAvailabilityCard({ availability, saving, onToggle }: ProAvail
               : "bg-brand-600 text-white hover:bg-brand-700"
           }`}
         >
-          {saving ? "Atualizando…" : isAvailable ? "Ficar offline" : "Ficar disponível"}
+          {saving ? "Atualizando…" : isAvailable ? "Ficar offline" : "Ficar online"}
         </button>
       </div>
     </section>

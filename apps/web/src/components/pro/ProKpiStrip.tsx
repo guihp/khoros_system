@@ -1,5 +1,3 @@
-import { formatBRL } from "@khoros/shared";
-import { formatRatingValue } from "@/lib/format-rating";
 import type { ProDashboardKpis } from "@/lib/api-types";
 import { formatMinutesFromSeconds } from "./format-pro";
 
@@ -29,8 +27,8 @@ function KpiCell({
 export function ProKpiStrip({ kpis, loading }: ProKpiStripProps) {
   if (loading && !kpis) {
     return (
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-busy="true">
-        {Array.from({ length: 4 }).map((_, i) => (
+      <div className="grid grid-cols-2 gap-3" aria-busy="true">
+        {Array.from({ length: 2 }).map((_, i) => (
           <div
             key={i}
             className="h-[5.5rem] animate-pulse rounded-card border border-calm-200/60 bg-calm-100/80"
@@ -42,29 +40,16 @@ export function ProKpiStrip({ kpis, loading }: ProKpiStripProps) {
 
   const consultas = kpis?.consultasEnded ?? 0;
   const minutos = formatMinutesFromSeconds(kpis?.segundosTotais ?? 0);
-  const ganhos = formatBRL(kpis?.ganhosCentavos ?? 0);
-  const media = kpis?.mediaAvaliacao;
-  const totalAvaliacoes = kpis?.totalAvaliacoes ?? 0;
 
   return (
     <section aria-label="Indicadores">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3">
         <KpiCell
           label="Consultas"
           value={consultas.toLocaleString("pt-BR")}
           hint={consultas === 1 ? "realizada" : "realizadas"}
         />
         <KpiCell label="Minutos" value={minutos} hint="atendidos" />
-        <KpiCell label="Ganhos" value={ganhos} hint="consultas encerradas" />
-        <KpiCell
-          label="Avaliação"
-          value={media != null && totalAvaliacoes > 0 ? formatRatingValue(media) : "—"}
-          hint={
-            totalAvaliacoes > 0
-              ? `${totalAvaliacoes} ${totalAvaliacoes === 1 ? "avaliação" : "avaliações"}`
-              : "ainda sem notas"
-          }
-        />
       </div>
     </section>
   );

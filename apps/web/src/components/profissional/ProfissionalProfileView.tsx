@@ -1,7 +1,6 @@
 import Link from "next/link";
 import type { PsychologistPublicProfile } from "@/lib/api-types";
 import { ProfissionalHero } from "./ProfissionalHero";
-import { ProfissionalReviews } from "./ProfissionalReviews";
 
 interface ProfissionalProfileViewProps {
   profile: PsychologistPublicProfile;
@@ -18,6 +17,7 @@ export function ProfissionalProfileView({
   const available = profile.disponibilidade === "AVAILABLE";
   const abordagens = profile.abordagens ?? [];
   const especialidades = profile.especialidades ?? [];
+  const publico = profile.publico_atendido ?? [];
 
   return (
     <main className="atmosphere-panel min-h-[calc(100vh-4rem)]">
@@ -26,7 +26,7 @@ export function ProfissionalProfileView({
           href="/paciente"
           className="inline-flex text-sm font-medium text-brand-700 underline hover:text-brand-800"
         >
-          ← Disponíveis agora
+          ← Profissionais
         </Link>
 
         <ProfissionalHero
@@ -84,17 +84,31 @@ export function ProfissionalProfileView({
           </div>
         )}
 
-        <ProfissionalReviews avaliacao={profile.avaliacao} />
+        {publico.length > 0 && (
+          <section className="rounded-card border border-calm-200 bg-white/90 p-5 sm:p-6">
+            <h2 className="font-display text-xl tracking-tight text-calm-900">Público atendido</h2>
+            <ul className="mt-4 flex flex-wrap gap-2">
+              {publico.map((tag) => (
+                <li
+                  key={`pub-${tag}`}
+                  className="rounded-full border border-calm-200 bg-calm-50 px-3 py-1 text-xs font-medium text-calm-800"
+                >
+                  {tag}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         <div className="rounded-card border border-calm-200 bg-white/90 p-5 sm:flex sm:items-center sm:justify-between sm:gap-6 sm:p-6">
           <div>
             <p className="font-display text-lg tracking-tight text-calm-900">
-              Pronto para conversar?
+              Atendimento online
             </p>
             <p className="mt-1 text-sm text-calm-600">
               {available
-                ? `${name} está disponível agora. Você paga só pelos minutos usados.`
-                : "Quando estiver online, você poderá iniciar a consulta daqui."}
+                ? `${name} está online agora. O valor da sessão é combinado diretamente com o(a) profissional.`
+                : "Quando o(a) profissional estiver online, você poderá iniciar o atendimento daqui."}
             </p>
           </div>
           <button
@@ -103,7 +117,7 @@ export function ProfissionalProfileView({
             onClick={onFalarAgora}
             className="mt-4 w-full shrink-0 rounded-full bg-brand-600 px-6 py-3 text-sm font-medium text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60 sm:mt-0 sm:w-auto sm:min-w-[12rem]"
           >
-            {starting ? "Abrindo…" : available ? "Falar agora" : "Indisponível agora"}
+            {starting ? "Abrindo…" : available ? "Iniciar atendimento online" : "Offline no momento"}
           </button>
         </div>
       </div>

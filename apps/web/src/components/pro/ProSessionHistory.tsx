@@ -1,4 +1,3 @@
-import { formatBRL } from "@khoros/shared";
 import type { ProSessionHistoryItem } from "@/lib/api-types";
 import { formatSessionDuration, formatSessionWhen } from "./format-pro";
 
@@ -19,7 +18,9 @@ function statusLabel(status: string): string {
     case "SUSPENDED":
       return "Suspensa";
     case "PENDING":
-      return "Pendente";
+      return "Aguardando";
+    case "CANCELLED":
+      return "Não iniciada";
     default:
       return status;
   }
@@ -68,9 +69,6 @@ export function ProSessionHistory({
                 <div className="flex shrink-0 items-baseline gap-3 text-sm sm:text-right">
                   <span className="tabular-nums text-calm-600">
                     {formatSessionDuration(s.segundosCobrados)}
-                  </span>
-                  <span className="min-w-[4.5rem] font-medium tabular-nums text-calm-900">
-                    {s.valorPsicologoCentavos != null ? formatBRL(s.valorPsicologoCentavos) : "—"}
                   </span>
                 </div>
               </li>

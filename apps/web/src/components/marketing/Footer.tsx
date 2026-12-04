@@ -3,14 +3,16 @@ import Image from "next/image";
 import Link from "next/link";
 import { siteConfig } from "@/lib/blog/site";
 import { CrisisResources } from "./CrisisResources";
+import { companyLines, getCompanyInfo } from "@/lib/company";
 
 const COLUMNS = [
   {
-    title: "Conteúdo",
+    title: "KHOROS",
     links: [
-      { href: blogHref("/"), label: "Blog" },
       { href: siteHref("/como-funciona"), label: "Como funciona" },
       { href: siteHref("/sobre"), label: "Sobre a KHOROS" },
+      { href: siteHref("/#empresas"), label: "Empresas e sindicatos (NR-1)" },
+      { href: blogHref("/"), label: "Blog" },
       { href: siteHref("/faq"), label: "Perguntas frequentes" },
     ],
   },
@@ -25,7 +27,8 @@ const COLUMNS = [
   },
 ];
 
-export function Footer() {
+export async function Footer() {
+  const company = companyLines(await getCompanyInfo());
   return (
     <footer className="mt-auto bg-brand-900 text-white">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-16 pb-10">
@@ -38,7 +41,7 @@ export function Footer() {
               height={400}
               className="h-11 w-auto object-contain mb-5"
             />
-            <p className="text-sm text-white/70 leading-relaxed max-w-sm">{siteConfig.description}</p>
+            <p className="text-sm text-white/70 leading-relaxed max-w-sm">{siteConfig.footerText}</p>
           </div>
 
           {COLUMNS.map((col) => (
@@ -65,7 +68,9 @@ export function Footer() {
 
         <div className="mt-10 pt-8 border-t border-white/10 text-xs text-white/50 space-y-2">
           <p>{siteConfig.disclaimer}</p>
-          <p className="italic">{siteConfig.goldenRule}</p>
+          {company.map((l) => (
+            <p key={l}>{l}</p>
+          ))}
           <p>© {new Date().getFullYear()} KHOROS tecnologia. Todos os direitos reservados.</p>
         </div>
       </div>

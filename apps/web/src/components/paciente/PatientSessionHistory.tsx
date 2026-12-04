@@ -1,4 +1,4 @@
-import { formatBRL, formatCrp } from "@khoros/shared";
+import { formatCrp } from "@khoros/shared";
 import type { PatientSessionHistoryItem } from "@/lib/api-types";
 import {
   formatSessionDuration,
@@ -81,9 +81,6 @@ export function PatientSessionHistory({
                   <div className="flex shrink-0 items-baseline gap-3 text-sm sm:text-right sm:pl-0 pl-[3.25rem]">
                     <span className="tabular-nums text-calm-600">
                       {formatSessionDuration(s.segundosCobrados)}
-                    </span>
-                    <span className="min-w-[4.5rem] font-medium tabular-nums text-calm-900">
-                      {s.valorTotalCentavos != null ? formatBRL(s.valorTotalCentavos) : "—"}
                     </span>
                   </div>
                 </li>

@@ -14,7 +14,6 @@ import {
   hasPublicIdentification,
 } from "@khoros/shared";
 import { getPlatformSettings } from "../../lib/settings.js";
-import { countEndedSessions, getAvaliacaoSummary, getCompactStatsBatch } from "../../lib/reviews.js";
 
 const PSY_AVATAR_BUCKET = "psychologist-avatars";
 const PATIENT_AVATAR_BUCKET = "patient-avatars";
@@ -25,7 +24,7 @@ const AVATAR_MIME_EXT: Record<string, string> = {
 };
 
 const PSY_PUBLIC_SELECT =
-  "user_id, bio, abordagens, especialidades, foto_url, preco_por_minuto_centavos, disponibilidade, crp_numero, crp_regiao, users:user_id(full_name)";
+  "user_id, bio, abordagens, especialidades, publico_atendido, atende_empresas, foto_url, disponibilidade, crp_numero, crp_regiao, users:user_id(full_name)";
 
 const PATIENT_PROFILE_SELECT =
   "cidade, data_nascimento, responsavel_legal_id, foto_url, bio, mostrar_nome_real, camera_ligada_padrao";
@@ -64,11 +63,11 @@ export async function registerProfileRoutes(app: FastifyInstance): Promise<void>
     if (filters.abordagem) {
       query = query.contains("abordagens", [filters.abordagem]);
     }
-    if (filters.precoMin !== undefined) {
-      query = query.gte("preco_por_minuto_centavos", filters.precoMin);
+    if (filters.publico) {
+      query = query.contains("publico_atendido", [filters.publico]);
     }
-    if (filters.precoMax !== undefined) {
-      query = query.lte("preco_por_minuto_centavos", filters.precoMax);
+    if (filters.empresas) {
+      query = query.eq("atende_empresas", true);
     }
 
     const { data, error } = await query;
@@ -86,20 +85,8 @@ export async function registerProfileRoutes(app: FastifyInstance): Promise<void>
       });
     }
 
-    const stats = await getCompactStatsBatch(
-      app.supabase,
-      items.map((p) => p.user_id),
-    );
-    let withStats = items.map((p) => ({ ...p, ...stats[p.user_id] }));
-
-    if (filters.minNota !== undefined) {
-      const minNota = filters.minNota;
-      withStats = withStats.filter(
-        (p) => p.mediaAvaliacao !== null && p.mediaAvaliacao !== undefined && p.mediaAvaliacao >= minNota,
-      );
-    }
-
-    return reply.send({ items: withStats });
+    // Sem nota, estrelas ou contagens (vedado pelo CFP na divulgação do profissional).
+    return reply.send({ items });
   });
 
   app.get<{ Params: { id: string } }>("/psychologists/:id", { preHandler: app.requireAuth }, async (req, reply) => {
@@ -114,12 +101,7 @@ export async function registerProfileRoutes(app: FastifyInstance): Promise<void>
     if (error) return reply.code(500).send({ error: "QUERY_FAILED", message: error.message });
     if (!data || !isPubliclyIdentified(data)) return reply.code(404).send({ error: "NOT_FOUND" });
 
-    const [consultasRealizadas, avaliacao] = await Promise.all([
-      countEndedSessions(app.supabase, req.params.id),
-      getAvaliacaoSummary(app.supabase, req.params.id),
-    ]);
-
-    return reply.send({ ...data, consultasRealizadas, avaliacao });
+    return reply.send(data);
   });
 
   app.patch("/pro/availability", { preHandler: app.requireRole("PSYCHOLOGIST") }, async (req, reply) => {
@@ -172,6 +154,8 @@ export async function registerProfileRoutes(app: FastifyInstance): Promise<void>
     if (patch.abordagens !== undefined) update.abordagens = patch.abordagens;
     if (patch.especialidades !== undefined) update.especialidades = patch.especialidades;
     if (patch.fotoUrl !== undefined) update.foto_url = patch.fotoUrl;
+    if (patch.publicoAtendido !== undefined) update.publico_atendido = patch.publicoAtendido;
+    if (patch.atendeEmpresas !== undefined) update.atende_empresas = patch.atendeEmpresas;
     if (patch.precoPorMinutoCentavos !== undefined) update.preco_por_minuto_centavos = patch.precoPorMinutoCentavos;
     if (patch.recebedorGatewayId !== undefined) update.recebedor_gateway_id = patch.recebedorGatewayId;
 
@@ -184,7 +168,7 @@ export async function registerProfileRoutes(app: FastifyInstance): Promise<void>
       .update(update)
       .eq("user_id", req.authUser.id)
       .select(
-        "user_id, bio, abordagens, especialidades, foto_url, preco_por_minuto_centavos, recebedor_gateway_id, disponibilidade",
+        "user_id, bio, abordagens, especialidades, publico_atendido, atende_empresas, foto_url, recebedor_gateway_id, disponibilidade",
       )
       .maybeSingle();
     if (error) return reply.code(500).send({ error: "UPDATE_FAILED", message: error.message });

@@ -50,6 +50,8 @@ export function appHref(path: string): string {
 export const APP_PREFIXES = [
   "/entrar",
   "/cadastro",
+  "/esqueci-senha",
+  "/redefinir-senha",
   "/paciente",
   "/pro",
   "/admin",

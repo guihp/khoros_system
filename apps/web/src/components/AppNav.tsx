@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { useAuth } from "@/lib/auth-context";
 import { roleHomePath } from "@/lib/complete-registration";
+import { siteHref } from "@/lib/hosts";
 
 export function AppNav() {
   const { user, me, signOut } = useAuth();
@@ -16,7 +17,7 @@ export function AppNav() {
 
   const role = me?.registered ? me.role : undefined;
   const needsRegistration = Boolean(user) && me?.registered === false;
-  const logoHref = role ? roleHomePath(role) : "/";
+  const logoHref = role ? roleHomePath(role) : siteHref("/");
 
   async function handleSignOut() {
     setOpen(false);
@@ -36,10 +37,9 @@ export function AppNav() {
         : role === "PATIENT"
           ? [
               { href: "/paciente", label: "Profissionais" },
-              { href: "/carteira", label: "Carteira" },
               { href: "/perfil", label: "Perfil" },
             ]
-          : [{ href: "/", label: "Início" }];
+          : [{ href: siteHref("/"), label: "Site" }];
 
   links.push({ href: "/apoio", label: "Apoio" });
 
@@ -91,12 +91,14 @@ export function AppNav() {
               Sair
             </button>
           ) : (
-            <Link
-              href="/entrar"
-              className="btn-primary ml-2 !px-4 !py-2 text-sm"
-            >
-              Entrar
-            </Link>
+            <>
+              <Link href="/cadastro" className="ml-2 rounded-full border border-calm-200 px-4 py-2 text-sm font-medium text-calm-700 hover:bg-calm-100">
+                Criar conta
+              </Link>
+              <Link href="/entrar" className="btn-primary ml-2 !px-4 !py-2 text-sm">
+                Entrar
+              </Link>
+            </>
           )}
         </div>
       </div>
@@ -122,13 +124,14 @@ export function AppNav() {
               Sair
             </button>
           ) : (
-            <Link
-              href="/entrar"
-              onClick={() => setOpen(false)}
-              className="rounded-md px-2 py-2 text-sm font-medium text-brand-700 hover:bg-calm-100"
-            >
-              Entrar
-            </Link>
+            <>
+              <Link href="/cadastro" onClick={() => setOpen(false)} className="rounded-md px-2 py-2 text-sm text-calm-800 hover:bg-calm-100">
+                Criar conta
+              </Link>
+              <Link href="/entrar" onClick={() => setOpen(false)} className="rounded-md px-2 py-2 text-sm font-medium text-brand-700 hover:bg-calm-100">
+                Entrar
+              </Link>
+            </>
           )}
         </div>
       )}

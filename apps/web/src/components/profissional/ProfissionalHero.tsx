@@ -1,5 +1,4 @@
-import { formatBRL, formatCrp, PROFESSIONAL_TITLE } from "@khoros/shared";
-import { formatRatingValue } from "@/lib/format-rating";
+import { formatCrp, PROFESSIONAL_TITLE } from "@khoros/shared";
 import type { PsychologistPublicProfile } from "@/lib/api-types";
 import { psychologistInitials } from "./format-profissional";
 
@@ -18,8 +17,6 @@ export function ProfissionalHero({
   starting,
   onFalarAgora,
 }: ProfissionalHeroProps) {
-  const hasRatings = profile.avaliacao.total > 0;
-
   return (
     <article className="overflow-hidden rounded-card border border-calm-200 bg-white/90 shadow-sm">
       <div className="grid lg:grid-cols-[minmax(0,18rem)_minmax(0,1fr)] xl:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
@@ -54,7 +51,7 @@ export function ProfissionalHero({
                   available ? "bg-sage-100 text-sage-600" : "bg-calm-100 text-calm-600"
                 }`}
               >
-                {available ? "● Disponível agora" : "Offline no momento"}
+                {available ? "● Online agora" : "Offline no momento"}
               </span>
             </div>
 
@@ -63,25 +60,13 @@ export function ProfissionalHero({
             </h1>
             <p className="mt-1 text-sm font-medium text-calm-700">{PROFESSIONAL_TITLE}</p>
 
-            <p className="mt-3 text-lg font-medium text-calm-900">
-              {formatBRL(profile.preco_por_minuto_centavos)}
-              <span className="font-normal text-calm-600">/min</span>
-            </p>
-
-            <p className="mt-2 text-sm text-calm-600">
-              {profile.consultasRealizadas}{" "}
-              {profile.consultasRealizadas === 1 ? "consulta" : "consultas"}
-              {hasRatings && (
-                <>
-                  {" "}
-                  ·{" "}
-                  <span className="text-brand-600" aria-hidden>
-                    ★
-                  </span>{" "}
-                  {formatRatingValue(profile.avaliacao.media ?? 0)} · {profile.avaliacao.total}{" "}
-                  {profile.avaliacao.total === 1 ? "avaliação" : "avaliações"}
-                </>
-              )}
+            {profile.atende_empresas && (
+              <p className="mt-3 inline-flex rounded-full bg-brand-50 px-3 py-1 text-xs font-medium text-brand-800">
+                Atende via empresas e sindicatos (NR-1)
+              </p>
+            )}
+            <p className="mt-3 text-sm text-calm-600">
+              O valor da sessão é definido pelo(a) profissional e combinado diretamente com você.
             </p>
           </div>
 
@@ -92,17 +77,17 @@ export function ProfissionalHero({
               onClick={onFalarAgora}
               className="w-full rounded-full bg-brand-600 px-6 py-3 text-sm font-medium text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto sm:min-w-[12rem]"
             >
-              {starting ? "Abrindo…" : available ? "Falar agora" : "Indisponível agora"}
+              {starting ? "Abrindo…" : available ? "Iniciar atendimento online" : "Offline no momento"}
             </button>
             {!available && (
               <p className="mt-3 text-xs leading-relaxed text-calm-600">
-                Este profissional não está disponível neste momento. Volte ao cardápio para ver quem
-                está online.
+                O atendimento por vídeo pode ser iniciado quando o(a) profissional estiver online
+                na plataforma.
               </p>
             )}
             {available && (
               <p className="mt-3 text-xs leading-relaxed text-calm-600">
-                Pago por minuto · sem agendamento · tempo medido pela plataforma
+                Sala de vídeo privada e não gravada · triagem e termo de consentimento antes de começar
               </p>
             )}
           </div>

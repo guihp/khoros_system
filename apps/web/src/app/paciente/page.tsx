@@ -3,11 +3,10 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { formatBRL, formatCrp, PROFESSIONAL_TITLE } from "@khoros/shared";
+import { formatCrp, PROFESSIONAL_TITLE } from "@khoros/shared";
 import { useAuth } from "@/lib/auth-context";
 import { fetchApi, ApiError } from "@/lib/api";
 import { roleHomePath } from "@/lib/complete-registration";
-import { formatRatingValue } from "@/lib/format-rating";
 import type { ConsentStatusResponse, PsychologistListItem, PsychologistsListResponse } from "@/lib/api-types";
 import {
   PacienteFilters,
@@ -20,10 +19,8 @@ const DEFAULT_FILTERS: PacienteFilterValues = {
   q: "",
   especialidade: "",
   abordagem: "",
-  precoMin: "",
-  precoMax: "",
-  minNota: "",
-  disponivel: true,
+  publico: "",
+  empresas: false,
 };
 
 function initials(name: string | undefined | null): string {
@@ -40,27 +37,14 @@ function truncateBio(bio: string | null | undefined): string | null {
   return `${t.slice(0, BIO_CARD_MAX - 1).trimEnd()}…`;
 }
 
-/** Converte string de reais (ex. "2,5" / "2.5") em centavos; null se vazio/inválido. */
-function reaisToCents(raw: string): number | null {
-  const trimmed = raw.trim().replace(",", ".");
-  if (!trimmed) return null;
-  const n = Number(trimmed);
-  if (!Number.isFinite(n) || n < 0) return null;
-  return Math.round(n * 100);
-}
-
 function buildPsychologistsQuery(filters: PacienteFilterValues): string {
   const params = new URLSearchParams();
   const q = filters.q.trim();
   if (q) params.set("q", q);
   if (filters.especialidade) params.set("especialidade", filters.especialidade);
   if (filters.abordagem) params.set("abordagem", filters.abordagem);
-  const precoMin = reaisToCents(filters.precoMin);
-  if (precoMin !== null) params.set("precoMin", String(precoMin));
-  const precoMax = reaisToCents(filters.precoMax);
-  if (precoMax !== null && precoMax > 0) params.set("precoMax", String(precoMax));
-  if (filters.minNota) params.set("minNota", filters.minNota);
-  params.set("disponivel", filters.disponivel ? "true" : "false");
+  if (filters.publico) params.set("publico", filters.publico);
+  if (filters.empresas) params.set("empresas", "true");
   const qs = params.toString();
   return qs ? `/psychologists?${qs}` : "/psychologists";
 }
@@ -70,16 +54,15 @@ function filtersAreActive(filters: PacienteFilterValues): boolean {
     filters.q.trim() ||
       filters.especialidade ||
       filters.abordagem ||
-      filters.precoMin.trim() ||
-      filters.precoMax.trim() ||
-      filters.minNota ||
-      !filters.disponivel,
+      filters.publico ||
+      filters.empresas,
   );
 }
 
 /**
- * Cardápio do paciente: busca e filtros em GET /psychologists.
- * Consentimentos + Falar agora permanecem no fluxo existente.
+ * Vitrine do paciente: busca e filtros em GET /psychologists. Sem preço,
+ * nota ou avaliações (modelo de assinatura + vedação do CFP); o paciente abre
+ * o perfil do profissional para solicitar atendimento.
  */
 export default function PacientePage() {
   const { session, me, loading: authLoading } = useAuth();
@@ -87,7 +70,6 @@ export default function PacientePage() {
   const [psychologists, setPsychologists] = useState<PsychologistListItem[] | null>(null);
   const [consentStatus, setConsentStatus] = useState<ConsentStatusResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [startingId, setStartingId] = useState<string | null>(null);
   const [filters, setFilters] = useState<PacienteFilterValues>(DEFAULT_FILTERS);
   const [debouncedFilters, setDebouncedFilters] = useState<PacienteFilterValues>(DEFAULT_FILTERS);
 
@@ -167,25 +149,6 @@ export default function PacientePage() {
     setDebouncedFilters(DEFAULT_FILTERS);
   }
 
-  function handleFalarAgora(e: React.MouseEvent, psyId: string) {
-    e.preventDefault();
-    e.stopPropagation();
-    if (!session) {
-      router.push("/entrar");
-      return;
-    }
-    if (needsRegistration) {
-      router.push("/cadastro");
-      return;
-    }
-    setStartingId(psyId);
-    if (!hasRequiredConsents()) {
-      router.push("/consentimentos");
-      return;
-    }
-    router.push(`/triagem?psy=${psyId}`);
-  }
-
   if (authLoading) {
     return <main className="mx-auto max-w-5xl px-4 py-10 text-calm-600">Carregando…</main>;
   }
@@ -212,7 +175,7 @@ export default function PacientePage() {
     return (
       <main className="mx-auto max-w-2xl px-4 py-10 text-center">
         <h1 className="font-display text-2xl tracking-tight text-calm-900">Encontrar psicólogo</h1>
-        <p className="mt-3 text-sm text-calm-600">Entre na sua conta para ver quem está disponível agora.</p>
+        <p className="mt-3 text-sm text-calm-600">Entre na sua conta para ver os psicólogos verificados.</p>
         <Link href="/entrar" className="mt-8 inline-block text-brand-700 underline">
           Entrar
         </Link>
@@ -222,32 +185,23 @@ export default function PacientePage() {
 
   const resultCount = psychologists?.length ?? 0;
   const consentsMissing = consentStatus !== null && !hasRequiredConsents();
-  const counterLabel = debouncedFilters.disponivel
-    ? `${resultCount} ${resultCount === 1 ? "disponível" : "disponíveis"}`
-    : `${resultCount} ${resultCount === 1 ? "profissional" : "profissionais"}`;
+  const counterLabel = `${resultCount} ${resultCount === 1 ? "profissional" : "profissionais"}`;
 
   return (
     <main className="atmosphere-panel min-h-[calc(100vh-4rem)]">
       <div className="mx-auto max-w-5xl px-4 py-8 sm:py-10">
         <header className="mb-6 flex flex-col gap-3 sm:mb-8 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <p className="text-sm text-calm-600">Consulta sob demanda · pago por minuto</p>
+            <p className="eyebrow">Psicologia online · acesso gratuito para o paciente</p>
             <h1 className="font-display text-3xl tracking-tight text-calm-900 sm:text-4xl">
               Encontrar psicólogo
             </h1>
             <p className="mt-2 max-w-xl text-sm text-calm-600">
-              Todos com inscrição ativa no CRP, verificada pela KHOROS. Filtre por especialidade,
-              abordagem, preço ou nota.
+              Todos identificados com nome completo e inscrição ativa no CRP, verificada pela KHOROS.
+              O valor da sessão é combinado diretamente com o(a) profissional.
             </p>
           </div>
-          <span
-            className={`inline-flex w-fit shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium ${
-              debouncedFilters.disponivel
-                ? "bg-sage-100/60 text-sage-600"
-                : "bg-calm-100 text-calm-600"
-            }`}
-          >
-            {debouncedFilters.disponivel && <span aria-hidden>●</span>}
+          <span className="inline-flex w-fit shrink-0 items-center gap-1.5 rounded-full bg-calm-100 px-3 py-1.5 text-sm font-medium text-calm-600">
             {psychologists === null ? "…" : counterLabel}
           </span>
         </header>
@@ -281,8 +235,7 @@ export default function PacientePage() {
                   Nenhum profissional com esses filtros
                 </p>
                 <p className="mt-2 text-sm text-calm-600">
-                  Tente ampliar a busca: remova um filtro, ajuste a faixa de preço ou desative “Só
-                  disponíveis agora”.
+                  Tente ampliar a busca removendo um dos filtros.
                 </p>
                 <button
                   type="button"
@@ -295,20 +248,11 @@ export default function PacientePage() {
             ) : (
               <>
                 <p className="font-display text-lg tracking-tight text-calm-900">
-                  Ninguém disponível agora
+                  Nenhum profissional verificado ainda
                 </p>
                 <p className="mt-2 text-sm text-calm-600">
-                  Nossos psicólogos entram e saem de disponibilidade ao longo do dia. Tente novamente
-                  em alguns minutos, ou desative o filtro “Só disponíveis agora” para ver o cardápio
-                  completo.
+                  Os perfis aparecem aqui assim que a inscrição no CRP é verificada pela equipe.
                 </p>
-                <button
-                  type="button"
-                  onClick={() => handleFilterChange({ disponivel: false })}
-                  className="mt-5 text-sm font-medium text-brand-700 underline hover:text-brand-800"
-                >
-                  Ver todos os verificados
-                </button>
               </>
             )}
           </div>
@@ -316,9 +260,8 @@ export default function PacientePage() {
           <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4">
             {psychologists.map((p) => {
               const name = p.users?.full_name ?? "Psicólogo";
-              const tags = [...(p.abordagens ?? []), ...(p.especialidades ?? [])].slice(0, 3);
+              const tags = [...(p.especialidades ?? []), ...(p.abordagens ?? []), ...(p.publico_atendido ?? [])].slice(0, 3);
               const bioPreview = truncateBio(p.bio);
-              const isAvailable = p.disponibilidade === "AVAILABLE";
 
               return (
                 <article
@@ -354,29 +297,14 @@ export default function PacientePage() {
                         {PROFESSIONAL_TITLE}
                         {formatCrp(p.crp_regiao, p.crp_numero) ? ` · ${formatCrp(p.crp_regiao, p.crp_numero)}` : ""}
                       </p>
-                      <p className="mt-1 text-sm font-medium text-calm-800">
-                        {formatBRL(p.preco_por_minuto_centavos)}
-                        <span className="font-normal text-calm-600">/min</span>
-                      </p>
-                      {isAvailable ? (
-                        <p className="mt-1 text-xs font-medium text-sage-600">● Disponível</p>
-                      ) : (
-                        <p className="mt-1 text-xs font-medium text-calm-400">Indisponível agora</p>
+                      {p.disponibilidade === "AVAILABLE" && (
+                        <p className="mt-1 text-xs font-medium text-sage-600">● Online agora</p>
                       )}
-                      {(p.totalAvaliacoes ?? 0) > 0 ? (
-                        <p className="mt-1 text-xs text-calm-600">
-                          <span className="text-brand-600" aria-hidden>
-                            ★
-                          </span>{" "}
-                          {formatRatingValue(p.mediaAvaliacao ?? 0)} · {p.consultasRealizadas}{" "}
-                          {p.consultasRealizadas === 1 ? "consulta" : "consultas"}
+                      {p.atende_empresas && (
+                        <p className="mt-1.5 inline-flex w-fit rounded-full bg-brand-50 px-2 py-0.5 text-[11px] font-medium text-brand-800">
+                          Empresas e sindicatos (NR-1)
                         </p>
-                      ) : (p.consultasRealizadas ?? 0) > 0 ? (
-                        <p className="mt-1 text-xs text-calm-600">
-                          {p.consultasRealizadas}{" "}
-                          {p.consultasRealizadas === 1 ? "consulta" : "consultas"}
-                        </p>
-                      ) : null}
+                      )}
 
                       {tags.length > 0 && (
                         <p className="mt-2 line-clamp-1 text-xs text-calm-600">{tags.join(" · ")}</p>
@@ -390,23 +318,12 @@ export default function PacientePage() {
                   </Link>
 
                   <div className="mt-auto p-3 pt-3 md:p-4">
-                    {isAvailable ? (
-                      <button
-                        type="button"
-                        disabled={startingId === p.user_id}
-                        onClick={(e) => handleFalarAgora(e, p.user_id)}
-                        className="w-full rounded-full bg-brand-600 px-3 py-2 text-xs font-medium text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60 md:py-2.5 md:text-sm"
-                      >
-                        {startingId === p.user_id ? "Abrindo…" : "Falar agora"}
-                      </button>
-                    ) : (
-                      <Link
-                        href={`/profissional/${p.user_id}`}
-                        className="flex w-full items-center justify-center rounded-full border border-calm-200 bg-calm-50 px-3 py-2 text-xs font-medium text-calm-700 hover:border-calm-300 hover:bg-white md:py-2.5 md:text-sm"
-                      >
-                        Ver perfil
-                      </Link>
-                    )}
+                    <Link
+                      href={`/profissional/${p.user_id}`}
+                      className="flex w-full items-center justify-center rounded-full bg-brand-600 px-3 py-2 text-xs font-medium text-white hover:bg-brand-700 md:py-2.5 md:text-sm"
+                    >
+                      Ver perfil
+                    </Link>
                   </div>
                 </article>
               );

@@ -14,3 +14,18 @@ export async function getPlatformSettings<K extends string>(
   }
   return out;
 }
+
+/**
+ * Cobrança por minuto (modelo antigo, carteira pré-paga). Desligada por padrão:
+ * o modelo atual é assinatura mensal do psicólogo e o valor da sessão é
+ * acertado diretamente entre paciente e profissional.
+ * Religar: platform_settings.cobranca_por_minuto = true.
+ */
+export async function isPerMinuteBillingEnabled(supabase: SupabaseClient): Promise<boolean> {
+  try {
+    const s = await getPlatformSettings(supabase, ["cobranca_por_minuto"]);
+    return s.cobranca_por_minuto === true;
+  } catch {
+    return false;
+  }
+}

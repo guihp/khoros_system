@@ -4,6 +4,7 @@
  */
 
 import type { FastifyInstance } from "fastify";
+import { z } from "zod";
 import {
   crpActionSchema,
   DEFAULT_TERMO_CONSENTIMENTO,
@@ -18,7 +19,46 @@ const TERM_KEYS = {
   LGPD: { versao: "versao_termo_lgpd", texto: "texto_termo_lgpd", fallback: DEFAULT_TERMO_LGPD },
 } as const;
 
+const companySchema = z.object({
+  pjCrpInscricao: z.string().trim().max(200),
+  responsavelTecnico: z.string().trim().max(200),
+});
+
 export async function registerAdminRoutes(app: FastifyInstance): Promise<void> {
+  /** Dados da PJ para o rodapé (público: exigência de divulgação do CFP). */
+  app.get("/public/company", async (_req, reply) => {
+    const s = await getPlatformSettings(app.supabase, ["pj_crp_inscricao", "pj_responsavel_tecnico"]);
+    reply.header("Cache-Control", "public, max-age=300");
+    return reply.send({
+      pjCrpInscricao: String(s.pj_crp_inscricao ?? ""),
+      responsavelTecnico: String(s.pj_responsavel_tecnico ?? ""),
+    });
+  });
+
+  app.put("/admin/company", { preHandler: app.requireRole("ADMIN") }, async (req, reply) => {
+    if (!req.authUser) return reply.code(401).send({ error: "UNAUTHENTICATED" });
+    const parsed = companySchema.safeParse(req.body);
+    if (!parsed.success) return reply.code(400).send({ error: "VALIDATION", issues: parsed.error.issues });
+    const now = new Date().toISOString();
+    const { error } = await app.supabase.from("platform_settings").upsert(
+      [
+        { key: "pj_crp_inscricao", value: parsed.data.pjCrpInscricao, updated_at: now },
+        { key: "pj_responsavel_tecnico", value: parsed.data.responsavelTecnico, updated_at: now },
+      ],
+      { onConflict: "key" },
+    );
+    if (error) return reply.code(500).send({ error: "UPDATE_FAILED", message: error.message });
+    await app.supabase.from("audit_log").insert({
+      actor_id: req.authUser.id,
+      acao: "COMPANY_INFO_EDITED",
+      entidade: "platform_settings",
+      entidade_id: "pj_crp_inscricao,pj_responsavel_tecnico",
+      ip: req.ip,
+      metadata: parsed.data,
+    });
+    return reply.send(parsed.data);
+  });
+
   /** Termos (TCLE + LGPD): texto e versão vigentes, editáveis pelo admin. */
   app.get("/admin/terms", { preHandler: app.requireRole("ADMIN") }, async (_req, reply) => {
     const s = await getPlatformSettings(app.supabase, [

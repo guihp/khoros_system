@@ -3,9 +3,9 @@ import { SectionRenderer } from "@/components/cms/SectionRenderer";
 import { fetchCmsPage } from "@/lib/cms/client";
 
 export const metadata: Metadata = {
-  title: "Sobre — Autoridade e E-E-A-T",
+  title: "Sobre a KHOROS",
   description:
-    "Conheça a equipe por trás do blog KHOROS, nossa abordagem editorial e compromisso com conteúdo de saúde mental baseado em evidências.",
+    "Conheça a KHOROS: plataforma digital de conexão e organização para atendimento psicológico online, em conformidade com a LGPD e as normas éticas aplicáveis.",
 };
 
 // Conteúdo vem do CMS: renderiza a cada request (a API não existe no docker

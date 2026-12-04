@@ -3,9 +3,7 @@
 import Link from "next/link";
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { formatBRL } from "@khoros/shared";
 import { useSessionRoom } from "@/lib/use-session-room";
-import { SessionReviewForm } from "@/components/SessionReviewForm";
 import { SessionMediaStage } from "@/components/SessionMediaStage";
 import { SessionRoomControls } from "@/components/SessionRoomControls";
 
@@ -234,12 +232,6 @@ export function SessionRoom({
           <p className="mt-1 text-sm text-calm-600">
             {END_REASON_LABEL[room.ended.reason] ?? room.ended.reason}
           </p>
-          <p className="mt-4 text-2xl font-semibold text-calm-900">
-            {formatBRL(room.ended.totalCents)}
-          </p>
-          <p className="mt-1 text-xs text-calm-600">Total desta consulta</p>
-
-          <SessionReviewForm sessionId={sessionId} />
 
           <Link
             href={backHref}

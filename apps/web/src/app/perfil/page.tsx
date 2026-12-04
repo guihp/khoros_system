@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { AVATAR_MAX_BYTES, BIO_MAX_LENGTH, formatBRL, formatCrp } from "@khoros/shared";
+import { AVATAR_MAX_BYTES, BIO_MAX_LENGTH, formatCrp, PROFESSIONAL_TITLE, PUBLICOS_ATENDIDOS } from "@khoros/shared";
 import { useAuth } from "@/lib/auth-context";
 import { fetchApi, uploadApiFile, ApiError } from "@/lib/api";
 import type { AvatarUploadResponse, PatientProfileApi, PsychologistProfileApi } from "@/lib/api-types";
@@ -108,12 +108,6 @@ function splitList(value: string): string[] {
     .filter(Boolean);
 }
 
-function parsePrecoCentavos(preco: string): number | null {
-  const n = Math.round(parseFloat(preco.replace(",", ".")) * 100);
-  if (!n || Number.isNaN(n)) return null;
-  return n;
-}
-
 function PsychologistProfileForm({
   token,
   userId,
@@ -131,9 +125,8 @@ function PsychologistProfileForm({
   const [bio, setBio] = useState(profile?.bio ?? "");
   const [abordagens, setAbordagens] = useState((profile?.abordagens ?? []).join(", "));
   const [especialidades, setEspecialidades] = useState((profile?.especialidades ?? []).join(", "));
-  const [preco, setPreco] = useState(
-    profile ? (profile.preco_por_minuto_centavos / 100).toFixed(2).replace(".", ",") : "2,00",
-  );
+  const [publico, setPublico] = useState<string[]>(profile?.publico_atendido ?? []);
+  const [atendeEmpresas, setAtendeEmpresas] = useState(Boolean(profile?.atende_empresas));
   const [fotoUrl, setFotoUrl] = useState(profile?.foto_url ?? null);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -146,15 +139,34 @@ function PsychologistProfileForm({
     () => setEspecialidades((profile?.especialidades ?? []).join(", ")),
     [profile?.especialidades],
   );
-  useEffect(() => {
-    if (profile) setPreco((profile.preco_por_minuto_centavos / 100).toFixed(2).replace(".", ","));
-  }, [profile?.preco_por_minuto_centavos]);
+  useEffect(() => setPublico(profile?.publico_atendido ?? []), [profile?.publico_atendido]);
+  useEffect(() => setAtendeEmpresas(Boolean(profile?.atende_empresas)), [profile?.atende_empresas]);
   useEffect(() => setFotoUrl(profile?.foto_url ?? null), [profile?.foto_url]);
 
   const abordagensList = splitList(abordagens);
   const especialidadesList = splitList(especialidades);
-  const previewPreco =
-    parsePrecoCentavos(preco) ?? profile?.preco_por_minuto_centavos ?? 200;
+  const sameList = (a: string[], b: string[]) => a.length === b.length && a.every((v, i) => v === b[i]);
+  // Alterações não salvas → aviso ao sair da página.
+  const dirty =
+    Boolean(profile) &&
+    (bio !== (profile?.bio ?? "") ||
+      !sameList(abordagensList, profile?.abordagens ?? []) ||
+      !sameList(especialidadesList, profile?.especialidades ?? []) ||
+      !sameList([...publico].sort(), [...(profile?.publico_atendido ?? [])].sort()) ||
+      atendeEmpresas !== Boolean(profile?.atende_empresas));
+  useEffect(() => {
+    if (!dirty) return;
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, [dirty]);
+  function confirmLeave(e: React.MouseEvent) {
+    if (dirty && !window.confirm("Você tem alterações não salvas. Sair mesmo assim?")) e.preventDefault();
+  }
+  const previewTags = [...especialidadesList, ...abordagensList, ...publico].slice(0, 3);
   const crpVerified = profile?.crp_status === "VERIFIED";
   const bioOverLimit = bio.length > BIO_MAX_LENGTH;
 
@@ -197,12 +209,6 @@ function PsychologistProfileForm({
       return;
     }
 
-    const precoCentavos = parsePrecoCentavos(preco);
-    if (precoCentavos === null) {
-      setError("Informe um preço por minuto válido.");
-      return;
-    }
-
     setSaving(true);
     try {
       await fetchApi("/pro/profile", {
@@ -212,7 +218,8 @@ function PsychologistProfileForm({
           bio: bio || undefined,
           abordagens: abordagensList,
           especialidades: especialidadesList,
-          precoPorMinutoCentavos: precoCentavos,
+          publicoAtendido: publico,
+          atendeEmpresas,
         },
       });
       await onSaved();
@@ -231,20 +238,17 @@ function PsychologistProfileForm({
         <p className="mb-3 text-xs font-medium uppercase tracking-wide text-calm-600">
           Como pacientes veem
         </p>
+        {/* Mesmo cartão da lista de profissionais (sem preço, nota ou avaliações). */}
         <article className="overflow-hidden rounded-card border border-calm-200 bg-white shadow-sm">
-          <div className="atmosphere-panel relative aspect-[4/3] w-full overflow-hidden">
+          <div className="relative aspect-[4/3] w-full overflow-hidden bg-brand-50">
             {fotoUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={fotoUrl}
-                alt=""
-                className="h-full w-full object-cover"
-              />
+              <img src={fotoUrl} alt="" className="h-full w-full object-cover" />
             ) : (
               <div className="flex h-full w-full items-center justify-center">
                 <span
                   aria-hidden
-                  className="flex h-24 w-24 items-center justify-center rounded-full bg-white/85 text-2xl font-semibold text-brand-700 shadow-sm ring-1 ring-brand-100"
+                  className="flex h-20 w-20 items-center justify-center rounded-full bg-white/80 text-xl font-semibold text-brand-700 shadow-sm ring-1 ring-brand-100"
                 >
                   {psychologistInitials(fullName)}
                 </span>
@@ -252,91 +256,50 @@ function PsychologistProfileForm({
             )}
           </div>
 
-          <div className="p-5">
-            <h2 className="font-display text-xl tracking-tight text-calm-900">{fullName}</h2>
-
+          <div className="p-4">
+            <p className="text-base font-semibold leading-snug text-calm-900">{fullName}</p>
             {profile && (
-              <div className="mt-2.5 flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center rounded-full border border-calm-200 bg-calm-50 px-2.5 py-0.5 text-xs font-medium text-calm-800">
-                  {formatCrp(profile.crp_regiao, profile.crp_numero)}
-                </span>
-                <span
-                  className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                    crpVerified
-                      ? "bg-sage-100 text-sage-600"
-                      : "bg-warn-100 text-warn-700"
-                  }`}
-                >
-                  {crpVerified ? "CRP verificado" : "CRP em verificação"}
-                </span>
-              </div>
+              <p className="mt-0.5 text-xs text-calm-600">
+                {PROFESSIONAL_TITLE}
+                {formatCrp(profile.crp_regiao, profile.crp_numero) ? ` · ${formatCrp(profile.crp_regiao, profile.crp_numero)}` : ""}
+              </p>
             )}
-
-            <p className="mt-3 text-base font-medium text-calm-900">
-              {formatBRL(previewPreco)}
-              <span className="font-normal text-calm-600">/min</span>
-            </p>
-
+            {atendeEmpresas && (
+              <p className="mt-1.5 inline-flex w-fit rounded-full bg-brand-50 px-2 py-0.5 text-[11px] font-medium text-brand-800">
+                Empresas e sindicatos (NR-1)
+              </p>
+            )}
+            {previewTags.length > 0 && <p className="mt-2 line-clamp-1 text-xs text-calm-600">{previewTags.join(" · ")}</p>}
             {bio.trim() ? (
-              <p className="mt-3 line-clamp-4 whitespace-pre-wrap text-sm leading-relaxed text-calm-600">
-                {bio}
-              </p>
+              <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-calm-600">{bio}</p>
             ) : (
-              <p className="mt-3 text-sm italic text-calm-400">
-                Sua bio aparecerá aqui para os pacientes.
-              </p>
+              <p className="mt-1.5 text-sm italic text-calm-400">Sua bio aparecerá aqui para os pacientes.</p>
             )}
-
-            {(abordagensList.length > 0 || especialidadesList.length > 0) && (
-              <div className="mt-4 space-y-3">
-                {abordagensList.length > 0 && (
-                  <div>
-                    <p className="text-xs font-medium text-calm-600">Abordagens</p>
-                    <ul className="mt-1.5 flex flex-wrap gap-1.5">
-                      {abordagensList.map((tag) => (
-                        <li
-                          key={`ab-${tag}`}
-                          className="rounded-full border border-brand-100 bg-brand-50 px-2.5 py-0.5 text-xs text-brand-800"
-                        >
-                          {tag}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-                {especialidadesList.length > 0 && (
-                  <div>
-                    <p className="text-xs font-medium text-calm-600">Especialidades</p>
-                    <ul className="mt-1.5 flex flex-wrap gap-1.5">
-                      {especialidadesList.map((tag) => (
-                        <li
-                          key={`esp-${tag}`}
-                          className="rounded-full border border-calm-200 bg-calm-50 px-2.5 py-0.5 text-xs text-calm-800"
-                        >
-                          {tag}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-              </div>
-            )}
-
-            <Link
-              href={`/profissional/${userId}`}
-              className="mt-5 inline-block text-sm font-medium text-brand-700 underline hover:text-brand-800"
-            >
-              Ver perfil público
-            </Link>
+            <span className="mt-4 flex w-full items-center justify-center rounded-full bg-brand-600 px-3 py-2.5 text-sm font-medium text-white">
+              Ver perfil
+            </span>
           </div>
         </article>
+        {profile && !crpVerified && (
+          <p className="mt-3 text-xs text-warn-700">
+            Seu perfil aparece para os pacientes depois que a equipe verificar sua inscrição no CRP.
+          </p>
+        )}
+        <Link
+          href={`/profissional/${userId}`}
+          onClick={confirmLeave}
+          className="mt-3 inline-block text-sm font-medium text-brand-700 underline hover:text-brand-800"
+        >
+          Abrir perfil público completo
+        </Link>
       </aside>
 
       {/* Edit form */}
       <section className="rounded-card border border-calm-200 bg-white p-5 sm:p-6">
         <h2 className="font-display text-lg tracking-tight text-calm-900">Editar perfil</h2>
         <p className="mt-1 text-sm text-calm-600">
-          Foto, bio, abordagens, especialidades e preço por minuto.
+          Foto, bio, abordagens, especialidades e públicos atendidos. O valor das sessões é combinado
+          diretamente com cada paciente e não aparece na plataforma.
         </p>
 
         <div className="mt-6 flex flex-col gap-5 sm:flex-row sm:items-center">
@@ -449,19 +412,43 @@ function PsychologistProfileForm({
             )}
           </label>
 
-          <label className="flex max-w-xs flex-col gap-1.5">
-            <span className="text-sm font-medium text-calm-800">Preço por minuto (R$)</span>
+          <fieldset className="flex flex-col gap-2">
+            <legend className="text-sm font-medium text-calm-800">Público atendido</legend>
+            <div className="mt-1.5 flex flex-wrap gap-2">
+              {PUBLICOS_ATENDIDOS.map((opt) => {
+                const on = publico.includes(opt);
+                return (
+                  <button
+                    key={opt}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => setPublico((prev) => (on ? prev.filter((p) => p !== opt) : [...prev, opt]))}
+                    className={`rounded-full border px-3 py-1.5 text-sm transition-colors ${
+                      on ? "border-brand-600/30 bg-brand-50 font-medium text-brand-800" : "border-calm-200 text-calm-700 hover:bg-calm-50"
+                    }`}
+                  >
+                    {opt}
+                  </button>
+                );
+              })}
+            </div>
+          </fieldset>
+
+          <label className="flex items-start gap-3 rounded-xl border border-calm-200 p-4">
             <input
-              inputMode="decimal"
-              value={preco}
-              onChange={(e) => setPreco(e.target.value)}
-              className="rounded-md border border-calm-200 px-3 py-2.5 text-calm-900 outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-200"
+              type="checkbox"
+              checked={atendeEmpresas}
+              onChange={(e) => setAtendeEmpresas(e.target.checked)}
+              className="mt-1"
             />
-            {profile && (
-              <span className="text-xs text-calm-600">
-                Salvo: {formatBRL(profile.preco_por_minuto_centavos)}/min
+            <span>
+              <span className="block text-sm font-medium text-calm-800">
+                Aceito atendimentos via empresas (NR-1), sindicatos e convênios
               </span>
-            )}
+              <span className="mt-0.5 block text-xs text-calm-600">
+                Seu perfil aparece no filtro de empresas e sindicatos parceiros da KHOROS.
+              </span>
+            </span>
           </label>
 
           {error && (
@@ -488,6 +475,7 @@ function PsychologistProfileForm({
             </button>
             <Link
               href="/pro"
+              onClick={confirmLeave}
               className="text-sm font-medium text-calm-600 underline hover:text-calm-800"
             >
               Voltar ao painel

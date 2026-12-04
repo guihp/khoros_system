@@ -21,6 +21,7 @@ import {
 } from "@khoros/shared";
 import { BillingEngine, type Effect, type Participant } from "../billing/engine.js";
 import { HeartbeatValidator } from "../billing/heartbeat.js";
+import { isPerMinuteBillingEnabled } from "../../lib/settings.js";
 import { acquirePsychologistLock, releasePsychologistLock, type AtomicKV } from "../presence/lock.js";
 import type { Env } from "../../config.js";
 import { decryptFromBytea, encryptToBytea, generateHeartbeatSecret, loadEncryptionKey } from "../../lib/crypto.js";
@@ -49,6 +50,11 @@ interface RuntimeEntry {
   hbSecret: string;
   /** Total já movido para saldo_reservado (hold inicial + reforços por recarga em ACTIVE). */
   holdCents: number;
+  /**
+   * false = modelo de assinatura (atual): sem saldo, hold, débito por minuto
+   * nem valores na sessão. O motor só mede o tempo (heartbeats dos dois lados).
+   */
+  billing: boolean;
   phase: "PENDING" | "ACTIVE" | "ENDED";
   acceptTimer?: NodeJS.Timeout;
   tickTimer?: NodeJS.Timeout;
@@ -266,15 +272,16 @@ export class SessionRuntime {
       return { ok: false, status: 409, code: "PSYCHOLOGIST_UNAVAILABLE", message: "Psicólogo não está disponível agora." };
     }
 
-    // 4) Saldo mínimo.
-    const { data: wallet } = await this.supabase
-      .from("wallets")
-      .select("saldo_centavos")
-      .eq("user_id", patientId)
-      .maybeSingle();
+    // 4) Saldo mínimo — só quando a cobrança por minuto está ligada
+    //    (platform_settings.cobranca_por_minuto). No modelo de assinatura o
+    //    valor da sessão é acertado direto entre paciente e psicólogo.
+    const billing = await isPerMinuteBillingEnabled(this.supabase);
+    const { data: wallet } = billing
+      ? await this.supabase.from("wallets").select("saldo_centavos").eq("user_id", patientId).maybeSingle()
+      : { data: null };
     const freeBalance = wallet?.saldo_centavos ?? 0;
     const minRequired = MIN_SESSION_MINUTES * psy.preco_por_minuto_centavos;
-    if (freeBalance < minRequired) {
+    if (billing && freeBalance < minRequired) {
       return {
         ok: false,
         status: 402,
@@ -299,23 +306,25 @@ export class SessionRuntime {
         patient_id: patientId,
         psychologist_id: psychologistId,
         status: "PENDING",
-        preco_por_minuto_snapshot: psy.preco_por_minuto_centavos,
+        preco_por_minuto_snapshot: billing ? psy.preco_por_minuto_centavos : 0,
         take_rate_snapshot: psy.take_rate,
         livekit_room: livekitRoom,
         hb_secret_encrypted: encryptToBytea(this.encryptionKey, hbSecret),
       });
       if (sessionError) throw new Error(`insert sessions: ${sessionError.message}`);
 
-      const holdCents = freeBalance;
-      const { error: holdError } = await this.supabase.from("ledger_entries").insert({
-        wallet_id: patientId,
-        tipo: "HOLD",
-        valor_centavos: -holdCents,
-        session_id: sessionId,
-        idempotency_key: `sess:${sessionId}:hold`,
-        metadata: {},
-      });
-      if (holdError) throw new Error(`insert hold: ${holdError.message}`);
+      const holdCents = billing ? freeBalance : 0;
+      if (billing) {
+        const { error: holdError } = await this.supabase.from("ledger_entries").insert({
+          wallet_id: patientId,
+          tipo: "HOLD",
+          valor_centavos: -holdCents,
+          session_id: sessionId,
+          idempotency_key: `sess:${sessionId}:hold`,
+          metadata: {},
+        });
+        if (holdError) throw new Error(`insert hold: ${holdError.message}`);
+      }
 
       await this.supabase.from("crisis_screenings").update({ session_id: sessionId }).eq("id", screeningId);
       await this.supabase.from("psychologist_profiles").update({ disponibilidade: "BUSY" }).eq("user_id", psychologistId);
@@ -329,6 +338,7 @@ export class SessionRuntime {
         livekitRoom,
         hbSecret,
         holdCents,
+        billing,
         phase: "PENDING",
       };
       entry.acceptTimer = setTimeout(() => {
@@ -404,11 +414,13 @@ export class SessionRuntime {
       .update({ status: "ACTIVE", started_at: new Date(startedAtMs).toISOString() })
       .eq("id", sessionId);
 
+    // Sem cobrança: o motor continua medindo o tempo (unidade de 1 "centavo"
+    // simbólico e orçamento ilimitado) — nada vai para o ledger.
     entry.engine = new BillingEngine({
       sessionId,
-      pricePerMinuteCents: entry.pricePerMinuteCents,
+      pricePerMinuteCents: entry.billing ? entry.pricePerMinuteCents : 1,
       takeRate: entry.takeRate,
-      budgetCents: entry.holdCents,
+      budgetCents: entry.billing ? entry.holdCents : Number.MAX_SAFE_INTEGER,
       startedAtMs,
     });
     entry.validator = new HeartbeatValidator(entry.hbSecret, sessionId);
@@ -541,23 +553,25 @@ export class SessionRuntime {
     for (const effect of effects) {
       switch (effect.type) {
         case "DEBIT_MINUTE": {
-          const { error } = await this.supabase.from("ledger_entries").insert({
-            wallet_id: entry.patientId,
-            tipo: "DEBITO_SESSAO",
-            valor_centavos: effect.amountCents,
-            session_id: entry.id,
-            idempotency_key: effect.idempotencyKey,
-            metadata: { unit: effect.unit },
-          });
-          if (error && (error as { code?: string }).code !== "23505") {
-            this.logger.error({ err: error }, "falha ao debitar minuto");
+          if (entry.billing) {
+            const { error } = await this.supabase.from("ledger_entries").insert({
+              wallet_id: entry.patientId,
+              tipo: "DEBITO_SESSAO",
+              valor_centavos: effect.amountCents,
+              session_id: entry.id,
+              idempotency_key: effect.idempotencyKey,
+              metadata: { unit: effect.unit },
+            });
+            if (error && (error as { code?: string }).code !== "23505") {
+              this.logger.error({ err: error }, "falha ao debitar minuto");
+            }
           }
           const snap = entry.engine!.snapshot();
           const event: SessionServerEvent = {
             type: "session_state",
             status: "ACTIVE",
             paidSeconds: Math.floor(snap.coveredSeconds),
-            accruedCents: snap.debitedUnits * entry.pricePerMinuteCents,
+            accruedCents: entry.billing ? snap.debitedUnits * entry.pricePerMinuteCents : 0,
           };
           this.push(entry.patientId, event);
           this.push(entry.psychologistId, event);
@@ -603,7 +617,8 @@ export class SessionRuntime {
     this.sessions.delete(entry.id);
     void this.closeRoom(entry.livekitRoom);
 
-    const remainderCents = entry.holdCents - effect.totalCents;
+    const totalCents = entry.billing ? effect.totalCents : 0;
+    const remainderCents = entry.holdCents - totalCents;
     if (remainderCents > 0) {
       const { error } = await this.supabase.from("ledger_entries").insert({
         wallet_id: entry.patientId,
@@ -624,9 +639,9 @@ export class SessionRuntime {
         status: "ENDED",
         ended_at: new Date().toISOString(),
         segundos_cobrados: effect.paidSeconds,
-        valor_total_centavos: effect.totalCents,
-        valor_psicologo_centavos: effect.psychologistCents,
-        valor_plataforma_centavos: effect.platformCents,
+        valor_total_centavos: totalCents,
+        valor_psicologo_centavos: entry.billing ? effect.psychologistCents : 0,
+        valor_plataforma_centavos: entry.billing ? effect.platformCents : 0,
         motivo_encerramento: effect.reason,
       })
       .eq("id", entry.id);
@@ -638,7 +653,7 @@ export class SessionRuntime {
       type: "session_ended",
       reason: effect.reason,
       paidSeconds: effect.paidSeconds,
-      totalCents: effect.totalCents,
+      totalCents,
     };
     this.push(entry.patientId, event);
     this.push(entry.psychologistId, event);

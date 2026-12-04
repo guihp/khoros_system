@@ -32,7 +32,8 @@ export interface PsychologistProfileApi {
   abordagens: string[] | null;
   especialidades: string[] | null;
   foto_url: string | null;
-  preco_por_minuto_centavos: number;
+  publico_atendido?: string[] | null;
+  atende_empresas?: boolean;
   take_rate: number;
   recebedor_gateway_id: string | null;
   disponibilidade: Availability;
@@ -76,33 +77,16 @@ export interface PsychologistListItem {
   abordagens: string[] | null;
   especialidades: string[] | null;
   foto_url: string | null;
-  preco_por_minuto_centavos: number;
+  publico_atendido: string[] | null;
+  atende_empresas: boolean;
   disponibilidade: Availability;
   crp_numero: string;
   crp_regiao: string;
   users: { full_name: string } | null;
-  /** Estatísticas compactas para badges (contagem/estrelas) no cardápio. */
-  consultasRealizadas?: number;
-  mediaAvaliacao?: number | null;
-  totalAvaliacoes?: number;
 }
 
-export interface ReviewListItem {
-  nota: number;
-  comentario: string | null;
-  criadoEm: string;
-}
-
-export interface AvaliacaoSummary {
-  media: number | null;
-  total: number;
-  itens: ReviewListItem[];
-}
-
-export type PsychologistPublicProfile = PsychologistListItem & {
-  consultasRealizadas: number;
-  avaliacao: AvaliacaoSummary;
-};
+/** Sem notas/estrelas/contagens: vedado pelo CFP na divulgação do profissional. */
+export type PsychologistPublicProfile = PsychologistListItem;
 
 export interface PsychologistsListResponse {
   items: PsychologistListItem[];
@@ -317,9 +301,6 @@ export interface ProSessionHistoryItem {
 export interface ProDashboardKpis {
   consultasEnded: number;
   segundosTotais: number;
-  ganhosCentavos: number;
-  mediaAvaliacao: number | null;
-  totalAvaliacoes: number;
 }
 
 export interface ProDashboardProfile {
@@ -332,7 +313,8 @@ export interface ProDashboardProfile {
   abordagens: string[] | null;
   especialidades: string[] | null;
   fotoUrl: string | null;
-  precoPorMinutoCentavos: number;
+  publicoAtendido: string[];
+  atendeEmpresas: boolean;
   disponibilidade: Availability;
 }
 
@@ -340,7 +322,6 @@ export interface ProDashboardProfile {
 export interface ProDashboardResponse {
   kpis: ProDashboardKpis;
   recentSessions: ProSessionHistoryItem[];
-  avaliacao: AvaliacaoSummary;
   profile: ProDashboardProfile;
 }
 
@@ -368,17 +349,6 @@ export interface PatientSessionHistoryItem {
 export interface PatientDashboardKpis {
   consultasEnded: number;
   segundosTotais: number;
-  gastoTotalCentavos: number;
-  saldoCentavos: number;
-  saldoReservadoCentavos: number;
-}
-
-export interface PatientDashboardReview {
-  nota: number;
-  comentario: string | null;
-  criadoEm: string;
-  publicado: boolean;
-  psychologistName: string | null;
 }
 
 export interface PatientDashboardProfile {
@@ -396,7 +366,6 @@ export interface PatientDashboardProfile {
 export interface PatientDashboardResponse {
   kpis: PatientDashboardKpis;
   recentSessions: PatientSessionHistoryItem[];
-  reviews: PatientDashboardReview[];
   profile: PatientDashboardProfile;
 }
 

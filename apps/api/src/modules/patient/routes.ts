@@ -97,17 +97,12 @@ export async function registerPatientRoutes(app: FastifyInstance): Promise<void>
     if (!req.authUser) return reply.code(401).send({ error: "UNAUTHENTICATED" });
     const patientId = req.authUser.id;
 
-    const [endedResult, walletResult, profileResult, recentResult, reviewsResult] = await Promise.all([
+    const [endedResult, profileResult, recentResult] = await Promise.all([
       app.supabase
         .from("sessions")
         .select("segundos_cobrados, valor_total_centavos")
         .eq("patient_id", patientId)
         .eq("status", "ENDED"),
-      app.supabase
-        .from("wallets")
-        .select("saldo_centavos, saldo_reservado_centavos")
-        .eq("user_id", patientId)
-        .maybeSingle(),
       app.supabase
         .from("patient_profiles")
         .select(
@@ -122,30 +117,16 @@ export async function registerPatientRoutes(app: FastifyInstance): Promise<void>
         .order("ended_at", { ascending: false, nullsFirst: false })
         .order("created_at", { ascending: false })
         .limit(RECENT_SESSIONS_LIMIT),
-      app.supabase
-        .from("reviews")
-        .select(
-          "nota, comentario, created_at, publicado, sessions!inner(patient_id, psychologist_id, psychologist:users!sessions_psychologist_id_fkey(full_name))",
-        )
-        .eq("sessions.patient_id", patientId)
-        .order("created_at", { ascending: false })
-        .limit(RECENT_REVIEWS_LIMIT),
     ]);
 
     if (endedResult.error) {
       return reply.code(500).send({ error: "QUERY_FAILED", message: endedResult.error.message });
-    }
-    if (walletResult.error) {
-      return reply.code(500).send({ error: "QUERY_FAILED", message: walletResult.error.message });
     }
     if (profileResult.error) {
       return reply.code(500).send({ error: "QUERY_FAILED", message: profileResult.error.message });
     }
     if (recentResult.error) {
       return reply.code(500).send({ error: "QUERY_FAILED", message: recentResult.error.message });
-    }
-    if (reviewsResult.error) {
-      return reply.code(500).send({ error: "QUERY_FAILED", message: reviewsResult.error.message });
     }
     if (!profileResult.data) {
       return reply.code(404).send({ error: "NOT_FOUND", message: "Perfil de paciente não encontrado." });
@@ -157,7 +138,6 @@ export async function registerPatientRoutes(app: FastifyInstance): Promise<void>
     }>;
     const consultasEnded = endedRows.length;
     const segundosTotais = endedRows.reduce((sum, r) => sum + (r.segundos_cobrados || 0), 0);
-    const gastoTotalCentavos = endedRows.reduce((sum, r) => sum + (r.valor_total_centavos || 0), 0);
 
     const profile = profileResult.data as {
       cidade: string | null;
@@ -177,12 +157,8 @@ export async function registerPatientRoutes(app: FastifyInstance): Promise<void>
       kpis: {
         consultasEnded,
         segundosTotais,
-        gastoTotalCentavos,
-        saldoCentavos: Number(walletResult.data?.saldo_centavos ?? 0),
-        saldoReservadoCentavos: Number(walletResult.data?.saldo_reservado_centavos ?? 0),
       },
       recentSessions: ((recentResult.data ?? []) as SessionHistoryRow[]).map(mapSessionHistoryItem),
-      reviews: ((reviewsResult.data ?? []) as PatientReviewRow[]).map(mapPatientReview),
       profile: {
         fullName: userRow?.full_name ?? null,
         publicNickname: userRow?.public_nickname ?? null,

@@ -1,5 +1,7 @@
 "use client";
 
+import { PUBLICOS_ATENDIDOS } from "@khoros/shared";
+
 export const ESPECIALIDADE_OPTIONS = [
   "Ansiedade",
   "Depressão",
@@ -25,22 +27,13 @@ export const ABORDAGEM_OPTIONS = [
   "Terapia cognitivo-comportamental",
 ] as const;
 
-export const MIN_NOTA_OPTIONS = [
-  { value: "", label: "Qualquer" },
-  { value: "3", label: "3+" },
-  { value: "4", label: "4+" },
-  { value: "4.5", label: "4,5+" },
-  { value: "5", label: "5" },
-] as const;
-
 export interface PacienteFilterValues {
   q: string;
   especialidade: string;
   abordagem: string;
-  precoMin: string;
-  precoMax: string;
-  minNota: string;
-  disponivel: boolean;
+  publico: string;
+  /** Só quem atende empresas (NR-1), sindicatos e convênios. */
+  empresas: boolean;
 }
 
 interface PacienteFiltersProps {
@@ -76,7 +69,7 @@ export function PacienteFilters({
         />
       </label>
 
-      <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+      <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
         <label className="flex flex-col gap-1">
           <span className="text-xs font-medium text-calm-600">Especialidade</span>
           <select
@@ -110,61 +103,34 @@ export function PacienteFilters({
         </label>
 
         <label className="flex flex-col gap-1">
-          <span className="text-xs font-medium text-calm-600">Preço mín. (R$/min)</span>
-          <input
-            type="number"
-            inputMode="decimal"
-            min={0}
-            step={0.5}
-            value={values.precoMin}
-            onChange={(e) => onChange({ precoMin: e.target.value })}
-            placeholder="0"
-            className={fieldClass}
-          />
-        </label>
-
-        <label className="flex flex-col gap-1">
-          <span className="text-xs font-medium text-calm-600">Preço máx. (R$/min)</span>
-          <input
-            type="number"
-            inputMode="decimal"
-            min={0}
-            step={0.5}
-            value={values.precoMax}
-            onChange={(e) => onChange({ precoMax: e.target.value })}
-            placeholder="—"
-            className={fieldClass}
-          />
-        </label>
-
-        <label className="flex flex-col gap-1">
-          <span className="text-xs font-medium text-calm-600">Nota mínima</span>
+          <span className="text-xs font-medium text-calm-600">Público</span>
           <select
-            value={values.minNota}
-            onChange={(e) => onChange({ minNota: e.target.value })}
+            value={values.publico}
+            onChange={(e) => onChange({ publico: e.target.value })}
             className={fieldClass}
           >
-            {MIN_NOTA_OPTIONS.map((opt) => (
-              <option key={opt.value || "any"} value={opt.value}>
-                {opt.label}
+            <option value="">Todos</option>
+            {PUBLICOS_ATENDIDOS.map((opt) => (
+              <option key={opt} value={opt}>
+                {opt}
               </option>
             ))}
           </select>
         </label>
 
         <div className="flex flex-col gap-1">
-          <span className="text-xs font-medium text-calm-600">Disponibilidade</span>
+          <span className="text-xs font-medium text-calm-600">Empresas e sindicatos</span>
           <button
             type="button"
-            aria-pressed={values.disponivel}
-            onClick={() => onChange({ disponivel: !values.disponivel })}
+            aria-pressed={values.empresas}
+            onClick={() => onChange({ empresas: !values.empresas })}
             className={`inline-flex h-[38px] items-center justify-center rounded-full border px-3 text-sm font-medium transition-colors ${
-              values.disponivel
-                ? "border-sage-600/30 bg-sage-100 text-sage-600"
+              values.empresas
+                ? "border-brand-600/30 bg-brand-50 text-brand-800"
                 : "border-calm-200 bg-calm-50 text-calm-600 hover:border-calm-300"
             }`}
           >
-            Só disponíveis agora
+            Atende NR-1
           </button>
         </div>
       </div>

@@ -6,7 +6,6 @@
 
 import type { FastifyInstance } from "fastify";
 import { proSessionsQuerySchema } from "@khoros/shared";
-import { getAvaliacaoSummary } from "../../lib/reviews.js";
 
 const RECENT_SESSIONS_LIMIT = 5;
 
@@ -84,7 +83,7 @@ export async function registerProRoutes(app: FastifyInstance): Promise<void> {
     if (!req.authUser) return reply.code(401).send({ error: "UNAUTHENTICATED" });
     const psychologistId = req.authUser.id;
 
-    const [statsResult, profileResult, recentResult, avaliacao] = await Promise.all([
+    const [statsResult, profileResult, recentResult] = await Promise.all([
       app.supabase
         .from("psychologist_dashboard_stats")
         .select(
@@ -95,7 +94,7 @@ export async function registerProRoutes(app: FastifyInstance): Promise<void> {
       app.supabase
         .from("psychologist_profiles")
         .select(
-          "crp_numero, crp_regiao, crp_status, bio, abordagens, especialidades, foto_url, preco_por_minuto_centavos, disponibilidade, users:user_id(full_name, public_nickname)",
+          "crp_numero, crp_regiao, crp_status, bio, abordagens, especialidades, foto_url, publico_atendido, atende_empresas, disponibilidade, users:user_id(full_name, public_nickname)",
         )
         .eq("user_id", psychologistId)
         .maybeSingle(),
@@ -106,7 +105,6 @@ export async function registerProRoutes(app: FastifyInstance): Promise<void> {
         .order("ended_at", { ascending: false, nullsFirst: false })
         .order("created_at", { ascending: false })
         .limit(RECENT_SESSIONS_LIMIT),
-      getAvaliacaoSummary(app.supabase, psychologistId),
     ]);
 
     if (statsResult.error) {
@@ -130,7 +128,8 @@ export async function registerProRoutes(app: FastifyInstance): Promise<void> {
       abordagens: string[] | null;
       especialidades: string[] | null;
       foto_url: string | null;
-      preco_por_minuto_centavos: number;
+      publico_atendido: string[] | null;
+      atende_empresas: boolean;
       disponibilidade: string;
       users:
         | { full_name: string; public_nickname: string | null }
@@ -143,7 +142,6 @@ export async function registerProRoutes(app: FastifyInstance): Promise<void> {
     return reply.send({
       kpis: mapKpis(statsResult.data as DashboardStatsRow | null),
       recentSessions: ((recentResult.data ?? []) as SessionHistoryRow[]).map(mapSessionHistoryItem),
-      avaliacao,
       profile: {
         fullName: userRow?.full_name ?? null,
         publicNickname: userRow?.public_nickname ?? null,
@@ -154,7 +152,8 @@ export async function registerProRoutes(app: FastifyInstance): Promise<void> {
         abordagens: profile.abordagens,
         especialidades: profile.especialidades,
         fotoUrl: profile.foto_url,
-        precoPorMinutoCentavos: profile.preco_por_minuto_centavos,
+        publicoAtendido: profile.publico_atendido ?? [],
+        atendeEmpresas: profile.atende_empresas,
         disponibilidade: profile.disponibilidade,
       },
     });

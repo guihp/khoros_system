@@ -72,7 +72,12 @@ export default function EntrarPage() {
         </label>
 
         <label className="flex flex-col gap-1.5">
-          <span className="text-sm font-medium text-calm-800">Senha</span>
+          <span className="flex items-baseline justify-between text-sm font-medium text-calm-800">
+            Senha
+            <Link href="/esqueci-senha" className="text-xs font-normal text-brand-700 underline hover:text-brand-800">
+              Esqueci a senha
+            </Link>
+          </span>
           <input
             type="password"
             required

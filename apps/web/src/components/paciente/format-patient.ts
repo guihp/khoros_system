@@ -23,7 +23,9 @@ export function sessionStatusLabel(status: string): string {
     case "SUSPENDED":
       return "Suspensa";
     case "PENDING":
-      return "Pendente";
+      return "Aguardando";
+    case "CANCELLED":
+      return "Não iniciada";
     default:
       return status;
   }

@@ -21,7 +21,6 @@ import { ProAvailabilityCard } from "@/components/pro/ProAvailabilityCard";
 import { ProIncomingCall } from "@/components/pro/ProIncomingCall";
 import { ProKpiStrip } from "@/components/pro/ProKpiStrip";
 import { ProSessionHistory } from "@/components/pro/ProSessionHistory";
-import { ProRecentReviews } from "@/components/pro/ProRecentReviews";
 
 const ACTIVE_SESSION_KEY = "khoros_active_session";
 const HISTORY_PAGE_SIZE = 20;
@@ -214,7 +213,6 @@ export default function ProPage() {
   const crpRegiao = dashProfile?.crpRegiao ?? profile?.crp_regiao;
   const crpStatus = dashProfile?.crpStatus ?? profile?.crp_status;
   const fullName = dashProfile?.fullName ?? (me?.registered ? me.full_name : null);
-  const publicId = me?.registered ? me.id : undefined;
 
   return (
     <main className="atmosphere-panel min-h-[calc(100vh-4rem)]">
@@ -224,7 +222,6 @@ export default function ProPage() {
           crpNumero={crpNumero}
           crpRegiao={crpRegiao}
           crpStatus={crpStatus}
-          publicProfileId={publicId}
         />
 
         {crpNumero && crpRegiao && crpStatus && crpStatus !== "VERIFIED" ? (
@@ -252,20 +249,13 @@ export default function ProPage() {
 
         <ProKpiStrip kpis={dashboard?.kpis ?? null} loading={dashboardLoading} />
 
-        <div className="grid gap-6 lg:grid-cols-5">
-          <div className="lg:col-span-3">
-            <ProSessionHistory
-              sessions={sessions}
-              loading={dashboardLoading}
-              canLoadMore={canLoadMore}
-              loadingMore={loadingMore}
-              onLoadMore={handleLoadMoreSessions}
-            />
-          </div>
-          <div className="lg:col-span-2">
-            <ProRecentReviews avaliacao={dashboard?.avaliacao ?? null} loading={dashboardLoading} />
-          </div>
-        </div>
+        <ProSessionHistory
+          sessions={sessions}
+          loading={dashboardLoading}
+          canLoadMore={canLoadMore}
+          loadingMore={loadingMore}
+          onLoadMore={handleLoadMoreSessions}
+        />
       </div>
     </main>
   );

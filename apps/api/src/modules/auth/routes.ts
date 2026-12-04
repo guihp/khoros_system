@@ -87,7 +87,9 @@ export async function registerAuthRoutes(app: FastifyInstance): Promise<void> {
       ]);
       const piso = Number(settings.preco_por_minuto_piso_centavos ?? 0);
       const teto = Number(settings.preco_por_minuto_teto_centavos ?? Number.MAX_SAFE_INTEGER);
-      const preco = body.precoPorMinutoCentavos as number;
+      // Legado: coluna ainda NOT NULL; no modelo de assinatura o valor da
+      // sessão é combinado direto com o paciente e não é exibido.
+      const preco = body.precoPorMinutoCentavos ?? (piso > 0 ? piso : 200);
       if (preco < piso || preco > teto) {
         await app.supabase.from("users").delete().eq("id", req.authUser.id);
         return reply.code(400).send({
@@ -142,7 +144,7 @@ export async function registerAuthRoutes(app: FastifyInstance): Promise<void> {
       const { data: profile } = await app.supabase
         .from("psychologist_profiles")
         .select(
-          "crp_numero, crp_regiao, crp_status, bio, abordagens, especialidades, foto_url, preco_por_minuto_centavos, take_rate, recebedor_gateway_id, disponibilidade",
+          "crp_numero, crp_regiao, crp_status, bio, abordagens, especialidades, publico_atendido, atende_empresas, foto_url, take_rate, recebedor_gateway_id, disponibilidade",
         )
         .eq("user_id", req.authUser.id)
         .maybeSingle();

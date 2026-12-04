@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { fetchApi, ApiError } from "@/lib/api";
 import type {
   PatientDashboardResponse,
@@ -11,7 +10,6 @@ import type {
 } from "@/lib/api-types";
 import { PatientKpiStrip } from "./PatientKpiStrip";
 import { PatientProfileEditor } from "./PatientProfileEditor";
-import { PatientReviewsGiven } from "./PatientReviewsGiven";
 import { PatientSessionHistory } from "./PatientSessionHistory";
 
 const HISTORY_PAGE_SIZE = 20;
@@ -103,11 +101,7 @@ export function PatientPerfilView({
         <h1 className="font-display text-2xl tracking-tight text-calm-900 sm:text-3xl">Seu perfil</h1>
         <p className="mt-1.5 text-sm text-calm-600">{email}</p>
         <p className="mt-2 max-w-xl text-sm leading-relaxed text-calm-600">
-          Atualize como você aparece na consulta, veja seu histórico e acompanhe o saldo da{" "}
-          <Link href="/carteira" className="font-medium text-brand-700 underline hover:text-brand-800">
-            carteira
-          </Link>
-          .
+          Atualize como você aparece na consulta e veja seu histórico de atendimentos.
         </p>
       </header>
 
@@ -123,20 +117,13 @@ export function PatientPerfilView({
         onSaved={handleSaved}
       />
 
-      <div className="grid gap-6 lg:grid-cols-5">
-        <div className="lg:col-span-3">
-          <PatientSessionHistory
-            sessions={sessions}
-            loading={dashboardLoading}
-            canLoadMore={canLoadMore}
-            loadingMore={loadingMore}
-            onLoadMore={handleLoadMoreSessions}
-          />
-        </div>
-        <div className="lg:col-span-2">
-          <PatientReviewsGiven reviews={dashboard?.reviews ?? []} loading={dashboardLoading} />
-        </div>
-      </div>
+      <PatientSessionHistory
+        sessions={sessions}
+        loading={dashboardLoading}
+        canLoadMore={canLoadMore}
+        loadingMore={loadingMore}
+        onLoadMore={handleLoadMoreSessions}
+      />
     </div>
   );
 }

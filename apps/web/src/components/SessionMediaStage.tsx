@@ -1,6 +1,5 @@
 "use client";
 
-import { formatBRL } from "@khoros/shared";
 import type { MediaErrorInfo } from "@/lib/use-session-room";
 
 function formatDuration(totalSeconds: number): string {
@@ -154,7 +153,7 @@ export function SessionMediaStage({
           </span>
         </div>
         <span className="rounded-full bg-black/50 px-3 py-1 text-xs text-white/90 backdrop-blur">
-          {formatDuration(paidSeconds)} · {formatBRL(accruedCents)}
+          {formatDuration(paidSeconds)}
         </span>
       </div>
 

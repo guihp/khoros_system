@@ -82,55 +82,9 @@ export async function registerSessionRoutes(app: FastifyInstance): Promise<void>
   /** Avaliação do paciente sobre uma consulta ENDED — uma por sessão. */
   app.post("/sessions/:id/review", { preHandler: app.requireRole("PATIENT") }, async (req, reply) => {
     if (!req.authUser) return reply.code(401).send({ error: "UNAUTHENTICATED" });
-    const { id } = req.params as { id: string };
-    const parsed = reviewSubmitSchema.safeParse(req.body);
-    if (!parsed.success) {
-      return reply.code(400).send({ error: "VALIDATION", issues: parsed.error.issues });
-    }
-
-    const { data: session, error: sessionError } = await app.supabase
-      .from("sessions")
-      .select("id, patient_id, status")
-      .eq("id", id)
-      .maybeSingle();
-    if (sessionError) return reply.code(500).send({ error: "QUERY_FAILED", message: sessionError.message });
-    if (!session) return reply.code(404).send({ error: "NOT_FOUND" });
-    if (session.patient_id !== req.authUser.id) {
-      return reply.code(403).send({ error: "FORBIDDEN", message: "Só o paciente desta consulta pode avaliá-la." });
-    }
-    if (session.status !== "ENDED") {
-      return reply.code(409).send({ error: "SESSION_NOT_ENDED", message: "Só é possível avaliar consultas encerradas." });
-    }
-
-    const { data: existing } = await app.supabase.from("reviews").select("session_id").eq("session_id", id).maybeSingle();
-    if (existing) {
-      return reply.code(409).send({ error: "ALREADY_REVIEWED", message: "Esta consulta já foi avaliada." });
-    }
-
-    const { data, error } = await app.supabase
-      .from("reviews")
-      .insert({
-        session_id: id,
-        nota: parsed.data.nota,
-        comentario: parsed.data.comentario ?? null,
-        publicado: true,
-      })
-      .select("session_id, nota, comentario, publicado, created_at")
-      .single();
-    if (error) {
-      if ((error as { code?: string }).code === "23505") {
-        return reply.code(409).send({ error: "ALREADY_REVIEWED", message: "Esta consulta já foi avaliada." });
-      }
-      return reply.code(500).send({ error: "INSERT_FAILED", message: error.message });
-    }
-
-    return reply.code(201).send({
-      sessionId: data.session_id,
-      nota: data.nota,
-      comentario: data.comentario,
-      publicado: data.publicado,
-      criadoEm: data.created_at,
-    });
+    // Avaliações de profissionais foram desativadas: o CFP veda notas e
+    // classificações na divulgação de serviços psicológicos.
+    return reply.code(410).send({ error: "REVIEWS_DISABLED", message: "Avaliações de profissionais não estão disponíveis." });
   });
 
   /** Estado da avaliação de uma sessão — usado pela sala pós-consulta para saber se já foi avaliada. */

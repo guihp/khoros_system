@@ -2,9 +2,12 @@ import { SITE_URL } from "@/lib/hosts";
 
 export const siteConfig = {
   name: "KHOROS",
-  tagline: "Saúde mental com acolhimento e acesso na hora",
+  tagline: "Psicologia online com profissionais verificados",
   description:
-    "Blog sobre saúde mental e psicologia. Conteúdo baseado em evidências para educar, acolher e ajudar você a cuidar da sua saúde emocional.",
+    "Plataforma digital de conexão e organização para atendimento psicológico online com profissionais inscritos no CRP. Conteúdo sobre saúde mental baseado em evidências.",
+  /** Texto institucional do rodapé (definido pelo cliente). */
+  footerText:
+    "KHOROS Tecnologia — Plataforma digital de conexão e organização para atendimento psicológico online com profissionais inscritos no CRP, em conformidade com a LGPD e as normas éticas aplicáveis.",
   url: SITE_URL,
   locale: "pt_BR",
   author: {

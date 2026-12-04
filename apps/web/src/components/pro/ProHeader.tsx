@@ -1,5 +1,4 @@
 import { formatCrp } from "@khoros/shared";
-import Link from "next/link";
 import type { CrpStatus } from "@khoros/shared";
 import { firstName, greetingForNow } from "./format-pro";
 
@@ -8,7 +7,6 @@ interface ProHeaderProps {
   crpNumero: string | undefined;
   crpRegiao: string | undefined;
   crpStatus: CrpStatus | undefined;
-  publicProfileId: string | undefined;
 }
 
 export function ProHeader({
@@ -16,7 +14,6 @@ export function ProHeader({
   crpNumero,
   crpRegiao,
   crpStatus,
-  publicProfileId,
 }: ProHeaderProps) {
   const name = firstName(fullName);
   const verified = crpStatus === "VERIFIED";
@@ -44,19 +41,6 @@ export function ProHeader({
         )}
       </div>
 
-      <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
-        <Link href="/perfil" className="font-medium text-brand-700 underline hover:text-brand-800">
-          Editar perfil
-        </Link>
-        {publicProfileId && (
-          <Link
-            href={`/profissional/${publicProfileId}`}
-            className="font-medium text-calm-600 underline hover:text-calm-800"
-          >
-            Ver perfil público
-          </Link>
-        )}
-      </div>
     </header>
   );
 }

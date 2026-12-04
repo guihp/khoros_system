@@ -34,7 +34,6 @@ function CadastroForm() {
   const [cidade, setCidade] = useState("");
   const [crpNumero, setCrpNumero] = useState("");
   const [crpRegiao, setCrpRegiao] = useState("");
-  const [precoPorMinuto, setPrecoPorMinuto] = useState("2,00");
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -72,7 +71,6 @@ function CadastroForm() {
       city: cidade || undefined,
       crpNumero,
       crpRegiao,
-      precoPorMinutoCentavos: Math.round(parseFloat(precoPorMinuto.replace(",", ".")) * 100),
     };
   }
 
@@ -284,16 +282,6 @@ function CadastroForm() {
                 />
               </label>
             </div>
-            <label className="flex flex-col gap-1.5">
-              <span className="text-sm font-medium text-calm-800">Preço por minuto (R$)</span>
-              <input
-                required
-                inputMode="decimal"
-                value={precoPorMinuto}
-                onChange={(e) => setPrecoPorMinuto(e.target.value)}
-                className="rounded-md border border-calm-200 px-3 py-2.5 text-calm-900 outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-200"
-              />
-            </label>
             <p className="text-xs text-calm-600">
               Sua inscrição no CRP será validada por um administrador antes de você poder
               atender.

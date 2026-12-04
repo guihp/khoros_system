@@ -1,20 +1,22 @@
 "use client";
 
-import { blogHref, siteHref } from "@/lib/hosts";
+import { appHref, blogHref, siteHref } from "@/lib/hosts";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
 const NAV = [
+  { href: siteHref("/#pacientes"), match: "#pacientes", label: "Sou Paciente" },
+  { href: siteHref("/#profissionais"), match: "#profissionais", label: "Sou Profissional" },
+  { href: siteHref("/#empresas"), match: "#empresas", label: "Empresas (NR-1)" },
   { href: blogHref("/"), match: "/blog", label: "Blog" },
-  { href: siteHref("/como-funciona"), match: "/como-funciona", label: "Como funciona" },
-  { href: siteHref("/sobre"), match: "/sobre", label: "Sobre" },
   { href: siteHref("/faq"), match: "/faq", label: "FAQ" },
 ];
 
 function isActive(pathname: string, match: string, onBlogHost: boolean) {
   if (match === "/blog" && onBlogHost) return true;
+  if (match.startsWith("#")) return false;
   return pathname === match || pathname.startsWith(`${match}/`);
 }
 
@@ -54,7 +56,7 @@ export function Header() {
             />
           </Link>
 
-          <nav className="hidden md:flex items-center gap-1" aria-label="Principal">
+          <nav className="hidden lg:flex items-center gap-0.5" aria-label="Principal">
             {NAV.map((item) => {
               const active = isActive(pathname, item.match, onBlogHost);
               return (
@@ -62,7 +64,7 @@ export function Header() {
                   key={item.href}
                   href={item.href}
                   aria-current={active ? "page" : undefined}
-                  className={`relative px-3.5 py-2 rounded-full text-sm font-medium transition-colors ${
+                  className={`relative px-3 py-2 rounded-full whitespace-nowrap text-sm font-medium transition-colors ${
                     active
                       ? "text-brand-800 bg-brand-50"
                       : "text-calm-600 hover:text-brand-800 hover:bg-brand-50/70"
@@ -75,9 +77,8 @@ export function Header() {
           </nav>
 
           <div className="flex items-center gap-2">
-            {/* Onda 0: login só via /entrar (sem botão público). */}
-            <Link href={siteHref("/como-funciona#lista-espera")} className="btn-primary !px-3.5 sm:!px-4 !py-2 !text-[13px] sm:!text-sm whitespace-nowrap">
-              Lista de espera
+            <Link href={appHref("/entrar")} className="btn-primary !px-3.5 sm:!px-4 !py-2 !text-[13px] sm:!text-sm whitespace-nowrap">
+              Entrar no sistema
             </Link>
             <button
               type="button"
@@ -85,7 +86,7 @@ export function Header() {
               aria-expanded={open}
               aria-controls="menu-mobile"
               aria-label={open ? "Fechar menu" : "Abrir menu"}
-              className="md:hidden inline-flex h-10 w-10 items-center justify-center rounded-full text-calm-800 hover:bg-brand-50"
+              className="lg:hidden inline-flex h-10 w-10 items-center justify-center rounded-full text-calm-800 hover:bg-brand-50"
             >
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
                 {open ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
@@ -95,7 +96,7 @@ export function Header() {
         </div>
 
         {open && (
-          <nav id="menu-mobile" className="md:hidden pb-4 animate-rise-in" aria-label="Menu">
+          <nav id="menu-mobile" className="lg:hidden pb-4 animate-rise-in" aria-label="Menu">
             <ul className="flex flex-col gap-1">
               {NAV.map((item) => (
                 <li key={item.href}>

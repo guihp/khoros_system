@@ -20,6 +20,11 @@ const SECTIONS = [
     description: "Editar o TCLE e o termo de privacidade (LGPD) e pedir novo aceite dos pacientes.",
   },
   {
+    href: "/admin/empresa",
+    title: "Dados da empresa",
+    description: "Inscrição da PJ no CRP e Responsável Técnico(a) exibidos no rodapé.",
+  },
+  {
     href: "/admin/leads",
     title: "Lista de espera / Leads",
     description: "Contatos capturados pela waitlist e formulários de artigos.",
@@ -27,7 +32,7 @@ const SECTIONS = [
   {
     href: "/admin/metricas",
     title: "Métricas do blog",
-    description: "Pageviews, origem/UTM, dispositivos e funil de leads (Onda 0).",
+    description: "Pageviews, origem/UTM, dispositivos e funil de leads.",
   },
 ] as const;
 

@@ -3,6 +3,7 @@
 import { APP_PREFIXES, matchesPrefix } from "@/lib/hosts";
 import { usePathname } from "next/navigation";
 import { AppNav } from "@/components/AppNav";
+import { CompanyFooterLines } from "@/components/CompanyFooterLines";
 
 /** Rotas da sala de consulta (paciente `/sessao/:id` e psicólogo `/pro/sessao/:id`). */
 const CALL_ROUTE_PATTERN = /^\/(pro\/)?sessao\//;
@@ -36,11 +37,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <footer className="mt-12 border-t border-calm-200 bg-white">
         <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-8 text-xs text-calm-500 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <div>
-            {/* Inscrição PJ no CRP e Responsável Técnico: valores vêm de platform_settings */}
-            <p className="font-medium text-calm-700">KHOROS tecnologia · Psicologia online</p>
-            <p className="mt-1">
-              Pessoa jurídica inscrita no CRP · Responsável Técnico(a): a definir — CRP nº a definir
-            </p>
+            <p className="font-medium text-calm-700">KHOROS Tecnologia · Psicologia online</p>
+            {/* Inscrição PJ no CRP e Responsável Técnico: editáveis em /admin/empresa */}
+            <CompanyFooterLines className="mt-1" />
           </div>
           <p className="sm:text-right">
             Não substitui atendimento de urgência. Em crise: <strong className="text-calm-700">CVV 188</strong> ·{" "}

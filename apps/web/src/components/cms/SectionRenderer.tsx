@@ -345,7 +345,7 @@ export async function SectionRenderer({ sections, pageSlug }: SectionRendererPro
     <>
       {rendered}
       {pageSlug === "home" && !sections.some((s) => s.type === "disclaimer") && (
-        <DisclaimerSection config={{ text: siteConfig.goldenRule }} />
+        <DisclaimerSection config={{ text: siteConfig.disclaimer }} />
       )}
     </>
   );

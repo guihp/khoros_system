@@ -3,9 +3,9 @@ import { SectionRenderer } from "@/components/cms/SectionRenderer";
 import { fetchCmsPage } from "@/lib/cms/client";
 
 export const metadata: Metadata = {
-  title: "Como a KHOROS vai funcionar",
+  title: "Como funciona",
   description:
-    "Conheça a proposta da KHOROS: consultoria instantânea por vídeo com especialistas em saúde mental, paga por minuto, sem agendamento.",
+    "Como funciona a KHOROS: psicólogos verificados pelo CRP, atendimento online com acesso gratuito para o paciente e assinatura mensal para o profissional.",
 };
 
 // Conteúdo vem do CMS: renderiza a cada request (a API não existe no docker

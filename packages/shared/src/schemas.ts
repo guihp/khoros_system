@@ -84,13 +84,6 @@ export const registerSchema = z
       if (!data.crpRegiao) {
         ctx.addIssue({ code: "custom", message: "crpRegiao é obrigatório", path: ["crpRegiao"] });
       }
-      if (!data.precoPorMinutoCentavos) {
-        ctx.addIssue({
-          code: "custom",
-          message: "precoPorMinutoCentavos é obrigatório",
-          path: ["precoPorMinutoCentavos"],
-        });
-      }
     }
   });
 
@@ -104,12 +97,18 @@ export const availabilityUpdateSchema = z.object({
   disponibilidade: z.enum(["AVAILABLE", "OFFLINE"]),
 });
 
+/** Públicos que o psicólogo atende (perfil + filtro do cardápio). */
+export const PUBLICOS_ATENDIDOS = ["Adultos", "Adolescentes", "Crianças", "Idosos", "Casais", "Famílias"] as const;
+
 export const proProfileUpdateSchema = z.object({
   bio: z.string().max(BIO_MAX_LENGTH, `Bio com no máximo ${BIO_MAX_LENGTH} caracteres`).optional(),
   abordagens: z.array(z.string().min(1).max(60)).max(20).optional(),
   especialidades: z.array(z.string().min(1).max(60)).max(20).optional(),
   fotoUrl: z.string().url().optional(),
+  /** Legado (cobrança por minuto) — aceito por compatibilidade, não exibido. */
   precoPorMinutoCentavos: z.number().int().positive().optional(),
+  publicoAtendido: z.array(z.enum(PUBLICOS_ATENDIDOS)).max(PUBLICOS_ATENDIDOS.length).optional(),
+  atendeEmpresas: z.boolean().optional(),
   recebedorGatewayId: z.string().min(1).optional(),
 });
 
@@ -150,12 +149,15 @@ export const psychologistsQuerySchema = z.object({
   q: z.string().trim().max(80).optional(),
   especialidade: z.string().trim().min(1).max(60).optional(),
   abordagem: z.string().trim().min(1).max(60).optional(),
-  precoMin: z.coerce.number().int().nonnegative().optional(),
-  precoMax: z.coerce.number().int().positive().optional(),
-  minNota: z.coerce.number().min(1).max(5).optional(),
-  /** Default true = só AVAILABLE; false = todos VERIFIED. */
+  publico: z.enum(PUBLICOS_ATENDIDOS).optional(),
+  /** true = só quem atende empresas (NR-1), sindicatos e convênios. */
+  empresas: z
+    .enum(["true", "false"])
+    .optional()
+    .transform((v) => v === "true"),
+  /** true = só quem está online agora; padrão: todos os verificados. */
   disponivel: z
     .enum(["true", "false"])
     .optional()
-    .transform((v) => (v === undefined ? true : v === "true")),
+    .transform((v) => v === "true"),
 });
