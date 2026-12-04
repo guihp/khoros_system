@@ -5,3 +5,4 @@ export * from "./money.js";
 export * from "./cms.js";
 export * from "./professional.js";
 export * from "./terms.js";
+export * from "./scheduling.js";

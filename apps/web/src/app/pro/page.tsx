@@ -18,6 +18,7 @@ import { ProHeader } from "@/components/pro/ProHeader";
 import { ProCrpAlert } from "@/components/pro/ProCrpAlert";
 import { ProActiveSessionBanner } from "@/components/pro/ProActiveSessionBanner";
 import { ProAvailabilityCard } from "@/components/pro/ProAvailabilityCard";
+import { UpcomingCard } from "@/components/agenda/UpcomingCard";
 import { ProIncomingCall } from "@/components/pro/ProIncomingCall";
 import { ProKpiStrip } from "@/components/pro/ProKpiStrip";
 import { ProSessionHistory } from "@/components/pro/ProSessionHistory";
@@ -229,6 +230,8 @@ export default function ProPage() {
         ) : null}
 
         {activeSessionId ? <ProActiveSessionBanner sessionId={activeSessionId} /> : null}
+
+        <UpcomingCard token={session?.access_token} viewer="PSYCHOLOGIST" />
 
         <ProAvailabilityCard
           availability={availability}

@@ -8,6 +8,7 @@ import { useAuth } from "@/lib/auth-context";
 import { fetchApi, ApiError } from "@/lib/api";
 import { roleHomePath } from "@/lib/complete-registration";
 import type { ConsentStatusResponse, PsychologistListItem, PsychologistsListResponse } from "@/lib/api-types";
+import { UpcomingCard } from "@/components/agenda/UpcomingCard";
 import {
   PacienteFilters,
   type PacienteFilterValues,
@@ -206,6 +207,8 @@ export default function PacientePage() {
           </span>
         </header>
 
+        <UpcomingCard token={session?.access_token} viewer="PATIENT" />
+
         <PacienteFilters
           values={filters}
           onChange={handleFilterChange}
@@ -322,7 +325,7 @@ export default function PacientePage() {
                       href={`/profissional/${p.user_id}`}
                       className="flex w-full items-center justify-center rounded-full bg-brand-600 px-3 py-2 text-xs font-medium text-white hover:bg-brand-700 md:py-2.5 md:text-sm"
                     >
-                      Ver perfil
+                      Ver perfil e agendar
                     </Link>
                   </div>
                 </article>

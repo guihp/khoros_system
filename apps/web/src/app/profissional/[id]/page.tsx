@@ -8,6 +8,7 @@ import { fetchApi, ApiError } from "@/lib/api";
 import { roleHomePath } from "@/lib/complete-registration";
 import type { ConsentStatusResponse, PsychologistPublicProfile } from "@/lib/api-types";
 import { ProfissionalProfileView } from "@/components/profissional/ProfissionalProfileView";
+import { BookingPanel } from "@/components/agenda/BookingPanel";
 
 export default function ProfissionalPage() {
   const params = useParams<{ id: string }>();
@@ -153,6 +154,13 @@ export default function ProfissionalPage() {
       profile={profile}
       starting={starting}
       onFalarAgora={handleFalarAgora}
+      agenda={
+        <BookingPanel
+          psychologistId={profile.user_id}
+          psychologistName={profile.users?.full_name ?? "o(a) profissional"}
+          token={session.access_token}
+        />
+      }
     />
   );
 }

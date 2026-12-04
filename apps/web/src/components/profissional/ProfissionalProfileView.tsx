@@ -6,12 +6,15 @@ interface ProfissionalProfileViewProps {
   profile: PsychologistPublicProfile;
   starting: boolean;
   onFalarAgora: () => void;
+  /** Painel de agendamento (precisa do token, montado pela página). */
+  agenda?: React.ReactNode;
 }
 
 export function ProfissionalProfileView({
   profile,
   starting,
   onFalarAgora,
+  agenda,
 }: ProfissionalProfileViewProps) {
   const name = profile.users?.full_name ?? "Psicólogo";
   const available = profile.disponibilidade === "AVAILABLE";
@@ -36,6 +39,8 @@ export function ProfissionalProfileView({
           starting={starting}
           onFalarAgora={onFalarAgora}
         />
+
+        {agenda}
 
         {profile.bio ? (
           <section className="rounded-card border border-calm-200 bg-white/90 p-5 sm:p-6">
@@ -100,26 +105,6 @@ export function ProfissionalProfileView({
           </section>
         )}
 
-        <div className="rounded-card border border-calm-200 bg-white/90 p-5 sm:flex sm:items-center sm:justify-between sm:gap-6 sm:p-6">
-          <div>
-            <p className="font-display text-lg tracking-tight text-calm-900">
-              Atendimento online
-            </p>
-            <p className="mt-1 text-sm text-calm-600">
-              {available
-                ? `${name} está online agora. O valor da sessão é combinado diretamente com o(a) profissional.`
-                : "Quando o(a) profissional estiver online, você poderá iniciar o atendimento daqui."}
-            </p>
-          </div>
-          <button
-            type="button"
-            disabled={starting || !available}
-            onClick={onFalarAgora}
-            className="mt-4 w-full shrink-0 rounded-full bg-brand-600 px-6 py-3 text-sm font-medium text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60 sm:mt-0 sm:w-auto sm:min-w-[12rem]"
-          >
-            {starting ? "Abrindo…" : available ? "Iniciar atendimento online" : "Offline no momento"}
-          </button>
-        </div>
       </div>
     </main>
   );

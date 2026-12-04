@@ -56,6 +56,7 @@ function TriagemForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const psychologistId = searchParams.get("psy");
+  const appointmentId = searchParams.get("appt");
   const { session } = useAuth();
 
   const [answers, setAnswers] = useState<Partial<Record<keyof CrisisScreeningAnswers, boolean>>>(
@@ -98,7 +99,7 @@ function TriagemForm() {
         const started = await fetchApi<StartSessionResponse>("/sessions/start", {
           method: "POST",
           token: session.access_token,
-          body: { psychologistId, screeningId: result.screeningId },
+          body: { psychologistId, screeningId: result.screeningId, ...(appointmentId ? { appointmentId } : {}) },
         });
         saveSessionCredentials(started.sessionId, {
           livekitUrl: started.livekitUrl,

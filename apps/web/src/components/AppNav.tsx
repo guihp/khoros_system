@@ -12,7 +12,8 @@ export function AppNav() {
   const { user, me, signOut } = useAuth();
   const router = useRouter();
   const pathname = usePathname() ?? "";
-  const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
+  const isActive = (href: string) =>
+    pathname === href || (pathname.startsWith(`${href}/`) && !["/pro", "/paciente"].includes(href));
   const [open, setOpen] = useState(false);
 
   const role = me?.registered ? me.role : undefined;
@@ -30,6 +31,7 @@ export function AppNav() {
     : role === "PSYCHOLOGIST"
       ? [
           { href: "/pro", label: "Painel" },
+          { href: "/pro/agenda", label: "Agenda" },
           { href: "/perfil", label: "Perfil" },
         ]
       : role === "ADMIN"
@@ -37,6 +39,7 @@ export function AppNav() {
         : role === "PATIENT"
           ? [
               { href: "/paciente", label: "Profissionais" },
+              { href: "/paciente/consultas", label: "Consultas" },
               { href: "/perfil", label: "Perfil" },
             ]
           : [{ href: siteHref("/"), label: "Site" }];

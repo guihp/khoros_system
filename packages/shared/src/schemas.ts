@@ -25,6 +25,8 @@ export const startSessionSchema = z.object({
   psychologistId: z.string().uuid(),
   /** Id da triagem de crise aprovada para ESTA tentativa. */
   screeningId: z.string().uuid(),
+  /** Consulta agendada que está sendo iniciada (dispensa o "online agora"). */
+  appointmentId: z.string().uuid().optional(),
 });
 
 export const heartbeatSchema = z.object({

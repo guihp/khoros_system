@@ -71,25 +71,27 @@ export function ProfissionalHero({
           </div>
 
           <div>
-            <button
-              type="button"
-              disabled={starting || !available}
-              onClick={onFalarAgora}
-              className="w-full rounded-full bg-brand-600 px-6 py-3 text-sm font-medium text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto sm:min-w-[12rem]"
-            >
-              {starting ? "Abrindo…" : available ? "Iniciar atendimento online" : "Offline no momento"}
-            </button>
-            {!available && (
-              <p className="mt-3 text-xs leading-relaxed text-calm-600">
-                O atendimento por vídeo pode ser iniciado quando o(a) profissional estiver online
-                na plataforma.
-              </p>
-            )}
-            {available && (
-              <p className="mt-3 text-xs leading-relaxed text-calm-600">
-                Sala de vídeo privada e não gravada · triagem e termo de consentimento antes de começar
-              </p>
-            )}
+            <div className="flex flex-col gap-2 sm:items-end">
+              <a
+                href="#agenda"
+                className="w-full rounded-full bg-brand-600 px-6 py-3 text-center text-sm font-medium text-white hover:bg-brand-700 sm:w-auto sm:min-w-[12rem]"
+              >
+                Agendar consulta
+              </a>
+              {available && (
+                <button
+                  type="button"
+                  disabled={starting}
+                  onClick={onFalarAgora}
+                  className="w-full rounded-full border border-brand-200 px-6 py-2.5 text-sm font-medium text-brand-800 hover:bg-brand-50 disabled:opacity-60 sm:w-auto sm:min-w-[12rem]"
+                >
+                  {starting ? "Abrindo…" : "Atender agora (online)"}
+                </button>
+              )}
+            </div>
+            <p className="mt-3 text-xs leading-relaxed text-calm-600 sm:text-right">
+              Sala de vídeo privada e não gravada · triagem e termo de consentimento antes de começar
+            </p>
           </div>
         </div>
       </div>

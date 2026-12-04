@@ -18,6 +18,7 @@ export async function registerSessionRoutes(app: FastifyInstance): Promise<void>
       patientId: req.authUser.id,
       psychologistId: parsed.data.psychologistId,
       screeningId: parsed.data.screeningId,
+      appointmentId: parsed.data.appointmentId,
       ip: req.ip,
     });
     if (!result.ok) {

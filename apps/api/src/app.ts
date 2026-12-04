@@ -34,6 +34,7 @@ import { registerProfileRoutes } from "./modules/profiles/routes.js";
 import { registerProRoutes } from "./modules/pro/routes.js";
 import { registerPatientRoutes } from "./modules/patient/routes.js";
 import { registerSessionRoutes } from "./modules/sessions/routes.js";
+import { registerAppointmentRoutes } from "./modules/appointments/routes.js";
 import { registerSessionWsRoute } from "./modules/sessions/ws.js";
 import { SessionRuntime } from "./modules/sessions/runtime.js";
 import type { AtomicKV } from "./modules/presence/lock.js";
@@ -158,6 +159,7 @@ export async function buildApp(env: Env): Promise<FastifyInstance> {
   await registerProRoutes(app);
   await registerPatientRoutes(app);
   await registerSessionRoutes(app);
+  await registerAppointmentRoutes(app);
   await registerSessionWsRoute(app);
 
   return app;

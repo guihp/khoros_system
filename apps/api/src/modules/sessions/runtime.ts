@@ -13,7 +13,9 @@ import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { AccessToken, RoomServiceClient } from "livekit-server-sdk";
 import {
+  APPOINTMENT_JOIN_EARLY_MINUTES,
   CALL_ACCEPT_TIMEOUT_MS,
+  isAppointmentJoinable,
   HEARTBEAT_INTERVAL_MS,
   MIN_SESSION_MINUTES,
   type EndReason,
@@ -55,6 +57,8 @@ interface RuntimeEntry {
    * nem valores na sessão. O motor só mede o tempo (heartbeats dos dois lados).
    */
   billing: boolean;
+  /** Disponibilidade a restaurar no fim (consulta agendada com psicólogo offline volta a OFFLINE). */
+  restoreAvailability: "AVAILABLE" | "OFFLINE";
   phase: "PENDING" | "ACTIVE" | "ENDED";
   acceptTimer?: NodeJS.Timeout;
   tickTimer?: NodeJS.Timeout;
@@ -84,6 +88,8 @@ export interface StartSessionInput {
   patientId: string;
   psychologistId: string;
   screeningId: string;
+  /** Consulta agendada: dispensa o "online agora" dentro da janela da consulta. */
+  appointmentId?: string | undefined;
   ip?: string;
 }
 
@@ -201,7 +207,7 @@ export class SessionRuntime {
   // ── "Falar agora" ─────────────────────────────────────────────────────────
 
   async startSession(input: StartSessionInput): Promise<StartSessionResult> {
-    const { patientId, psychologistId, screeningId } = input;
+    const { patientId, psychologistId, screeningId, appointmentId } = input;
 
     // 1) Consentimentos vigentes.
     const consentCheck = await this.checkConsents(patientId);
@@ -268,7 +274,27 @@ export class SessionRuntime {
         "sessão sem recebedor_gateway_id (bypass sandbox/MVP)",
       );
     }
-    if (psy.disponibilidade !== "AVAILABLE") {
+    if (appointmentId) {
+      const { data: appt } = await this.supabase
+        .from("appointments")
+        .select("id, patient_id, psychologist_id, status, starts_at, ends_at")
+        .eq("id", appointmentId)
+        .maybeSingle();
+      if (!appt || appt.patient_id !== patientId || appt.psychologist_id !== psychologistId || appt.status !== "SCHEDULED") {
+        return { ok: false, status: 404, code: "APPOINTMENT_NOT_FOUND", message: "Consulta agendada não encontrada." };
+      }
+      if (!isAppointmentJoinable(appt.starts_at, appt.ends_at)) {
+        return {
+          ok: false,
+          status: 409,
+          code: "APPOINTMENT_NOT_OPEN",
+          message: `A sala abre ${APPOINTMENT_JOIN_EARLY_MINUTES} minutos antes do horário marcado.`,
+        };
+      }
+      if (psy.disponibilidade === "BUSY") {
+        return { ok: false, status: 409, code: "PSYCHOLOGIST_BUSY", message: "O profissional ainda está em outro atendimento. Tente em instantes." };
+      }
+    } else if (psy.disponibilidade !== "AVAILABLE") {
       return { ok: false, status: 409, code: "PSYCHOLOGIST_UNAVAILABLE", message: "Psicólogo não está disponível agora." };
     }
 
@@ -327,6 +353,9 @@ export class SessionRuntime {
       }
 
       await this.supabase.from("crisis_screenings").update({ session_id: sessionId }).eq("id", screeningId);
+      if (appointmentId) {
+        await this.supabase.from("appointments").update({ session_id: sessionId }).eq("id", appointmentId);
+      }
       await this.supabase.from("psychologist_profiles").update({ disponibilidade: "BUSY" }).eq("user_id", psychologistId);
 
       const entry: RuntimeEntry = {
@@ -339,6 +368,7 @@ export class SessionRuntime {
         hbSecret,
         holdCents,
         billing,
+        restoreAvailability: psy.disponibilidade === "OFFLINE" ? "OFFLINE" : "AVAILABLE",
         phase: "PENDING",
       };
       entry.acceptTimer = setTimeout(() => {
@@ -481,7 +511,7 @@ export class SessionRuntime {
     }
 
     await releasePsychologistLock(this.kv, entry.psychologistId, entry.id);
-    await this.supabase.from("psychologist_profiles").update({ disponibilidade: "AVAILABLE" }).eq("user_id", entry.psychologistId);
+    await this.supabase.from("psychologist_profiles").update({ disponibilidade: entry.restoreAvailability }).eq("user_id", entry.psychologistId);
 
     this.push(entry.patientId, { type: "session_cancelled", reason });
     this.push(entry.psychologistId, { type: "session_cancelled", reason });
@@ -647,7 +677,7 @@ export class SessionRuntime {
       .eq("id", entry.id);
 
     await releasePsychologistLock(this.kv, entry.psychologistId, entry.id);
-    await this.supabase.from("psychologist_profiles").update({ disponibilidade: "AVAILABLE" }).eq("user_id", entry.psychologistId);
+    await this.supabase.from("psychologist_profiles").update({ disponibilidade: entry.restoreAvailability }).eq("user_id", entry.psychologistId);
 
     const event: SessionServerEvent = {
       type: "session_ended",
